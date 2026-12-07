@@ -4,6 +4,7 @@ use App\Http\Controllers\Backend\AdminController;
 use App\Http\Controllers\Backend\ProductController;
 use App\Http\Controllers\Backend\TrackConversionController;
 use App\Http\Controllers\Frontend\FlashSaleController;
+use App\Http\Controllers\Frontend\FolletoController;
 use App\Http\Controllers\Frontend\BrandsMarkController;
 use App\Http\Controllers\Frontend\CartController;
 use App\Http\Controllers\Frontend\FrontendProductController;
@@ -54,6 +55,10 @@ Route::get('medicion', [HomeController::class, 'servicesMedicion'])->name('medic
 Route::get('catalogo-productos', [HomeController::class, 'catalogo'])->name('catalogo');
 Route::get('categorias', [HomeController::class, 'categorias'])->name('categorias');
 Route::get('categorias/{categoria}', [HomeController::class, 'categoriaProductos'])->name('categorias.productos');
+// Folletos: Catálogo General a doble página (lector + PDF). Rutas nuevas; no cambian ninguna existente.
+Route::get('folletos', [FolletoController::class, 'index'])->name('folletos');
+Route::get('folletos/pdf', [FolletoController::class, 'pdf'])->name('folletos.pdf');
+Route::get('folletos/fuente.js', [FolletoController::class, 'fuente'])->name('folletos.fuente');
 
 Route::get('Terminos-Condiciones', [HomeController::class, 'terminosCondiciones'])->name('Terminos-Condiciones');
 Route::get('Aviso-Legal', [HomeController::class, 'avisoLegal'])->name('Aviso-Legal');

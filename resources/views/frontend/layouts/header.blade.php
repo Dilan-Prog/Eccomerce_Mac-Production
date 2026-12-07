@@ -91,6 +91,7 @@
                 </li>
 
                 <li><a href="{{ route('about') }}" class="{{ request()->routeIs('about') ? 'active' : '' }}">Nosotros</a></li>
+                <li><a href="{{ route('folletos') }}" class="{{ request()->routeIs('folletos*') ? 'active' : '' }}">Folletos</a></li>
                 <li class="mob-panel__has-submenu">
                     <details>
                         <summary>Servicios</summary>

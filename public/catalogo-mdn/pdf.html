@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MacDelNorte-Catalogo2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Versión imprimible del catálogo. Parámetros:
+     ?paginas=todas            catálogo completo (por defecto)
+     ?paginas=marca:Honeywell  portada + páginas de la marca + contraportada
+     ?paginas=4,5,6            páginas sueltas
+     ?imprimir=1               abre el diálogo de impresión al cargar
+     Sirve también para generar el PDF en el servidor (p. ej. Puppeteer: page.pdf({ format: 'Letter', printBackground: true })). */
+  @page { size: 8.5in 11in; margin: 0; }
+  html, body { margin: 0; background: #DCE2EA; font-family: 'IBM Plex Sans', system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .barra { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid #DDE3EA; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px; }
+  .barra b { display: block; font-size: 16px; color: #003E7E; }
+  .barra span { font-size: 13px; color: #475569; }
+  .barra button { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 20px; border: 0; border-radius: 8px; background: #F7941D; color: #002856; font: 600 15px 'IBM Plex Sans', sans-serif; cursor: pointer; }
+  .barra button:focus-visible { outline: 3px solid #003E7E; outline-offset: 2px; }
+  .hojas { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 24px 0 48px; }
+  .hoja { width: 816px; height: 1056px; flex: none; overflow: hidden; background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .16); }
+  @media print {
+    html, body { background: #fff; }
+    .barra { display: none; }
+    .hojas { padding: 0; gap: 0; }
+    .hoja { box-shadow: none; break-after: page; page-break-after: always; }
+    .hoja:last-child { break-after: auto; page-break-after: auto; }
+  }
+</style>
+</head>
+<body>
+  <div class="barra">
+    <div><b>Catálogo General 2026 · PDF</b><span id="info"></span></div>
+    <button type="button" onclick="window.print()">Guardar como PDF</button>
+  </div>
+  <div class="hojas" id="hojas"></div>
+
+  <script src="js/catalogo-fuente.js"></script>
+  <script src="js/familias.js"></script>
+  <script src="js/catalog-data.js"></script>
+  <script src="js/mdn-paginas.js"></script>
+  <script>
+    (function () {
+      var D = window.MDN, t = D.pages.length, q = new URLSearchParams(location.search);
+      var p = (q.get('paginas') || 'todas').trim(), lista = [];
+      if (p === 'todas') { for (var i = 1; i <= t; i++) lista.push(i); }
+      else if (p.indexOf('marca:') === 0) {
+        var nombre = p.slice(6).toLowerCase();
+        var b = D.brands.filter(function (x) { return x.name.toLowerCase().indexOf(nombre) === 0; })[0];
+        if (b) { lista.push(1); for (var j = b.start; j <= b.end; j++) lista.push(j); lista.push(t); }
+      } else {
+        lista = p.split(',').map(Number).filter(function (n) { return n >= 1 && n <= t; });
+      }
+      if (!lista.length) for (var k = 1; k <= t; k++) lista.push(k);
+      var cont = document.getElementById('hojas');
+      lista.forEach(function (n) {
+        var h = document.createElement('div'); h.className = 'hoja';
+        h.appendChild(MDNPaginas.pagina(n, { medio: 'print' }));
+        cont.appendChild(h);
+      });
+      document.getElementById('info').textContent = lista.length + ' páginas tamaño carta · actualizado al ' + D.updated;
+      if (q.get('imprimir') === '1') {
+        var listo = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+        listo.then(function () { setTimeout(function () { window.print(); }, 600); });
+      }
+    })();
+  </script>
+</body>
+</html>

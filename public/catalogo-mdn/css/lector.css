@@ -1,0 +1,234 @@
+/* ==========================================================================
+   Catálogo General 2026 · Mac del Norte — Lector a doble página + PDF
+   Todas las clases van prefijadas con .mdn- para no chocar con el sitio.
+   ========================================================================== */
+
+.mdn-lector {
+  --mdn-fondo: #0B1B2E;
+  --mdn-panel: #10233B;
+  --mdn-tarjeta: #162D4A;
+  --mdn-control: #12263F;
+  --mdn-linea: #1E3350;
+  --mdn-borde: #33507A;
+  --mdn-texto: #FFFFFF;
+  --mdn-texto-2: #E2EAF4;
+  --mdn-tenue: #A9BBD3;
+  --mdn-tenue-2: #8FA6C4;
+  --mdn-azul: #003E7E;
+  --mdn-azul-osc: #002856;
+  --mdn-naranja: #F7941D;
+  --mdn-naranja-2: #F6AD1C;
+  --mdn-ambar: #F6AD1C;
+  --mdn-alto-cabecera: 120px; /* alto de la cabecera del lector */
+  --mdn-top: 0px;              /* si tu sitio tiene un menú fijo arriba, pon aquí su altura */
+
+  box-sizing: border-box;
+  min-height: 100vh;
+  background: var(--mdn-fondo);
+  color: var(--mdn-texto);
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.mdn-lector *, .mdn-lector *::before, .mdn-lector *::after { box-sizing: border-box; }
+.mdn-lector button { font: inherit; color: inherit; cursor: pointer; }
+.mdn-lector :focus-visible { outline: 3px solid var(--mdn-naranja); outline-offset: 2px; }
+.mdn-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mdn-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+.mdn-scroll::-webkit-scrollbar-thumb { background: var(--mdn-borde); border-radius: 4px; }
+
+/* ---------- Cabecera ---------- */
+.mdn-cabecera { position: sticky; top: var(--mdn-top); z-index: 10; background: var(--mdn-fondo); border-bottom: 1px solid var(--mdn-linea); }
+.mdn-barra { height: 68px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.mdn-marca { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.mdn-logo { display: flex; align-items: center; height: 44px; padding: 0 12px; background: #fff; border-radius: 8px; flex: none; }
+.mdn-logo img { height: 28px; width: auto; display: block; }
+.mdn-titulo { display: flex; flex-direction: column; min-width: 0; }
+.mdn-titulo b { font-family: 'Barlow Condensed', sans-serif; font-size: 24px; line-height: 1; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
+.mdn-titulo span { font-size: 12.5px; color: var(--mdn-tenue); display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mdn-punto { width: 7px; height: 7px; border-radius: 50%; background: #4ADE80; flex: none; }
+.mdn-btn-pdf { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--mdn-naranja); color: var(--mdn-azul-osc) !important; font-size: 14px !important; font-weight: 700 !important; flex: none; }
+.mdn-btn-pdf:hover { background: var(--mdn-naranja-2); }
+
+.mdn-pestanas { display: flex; gap: 2px; padding: 0 16px; border-top: 1px solid var(--mdn-linea); overflow-x: auto; }
+.mdn-pestana { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 10px 14px 8px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--mdn-tenue) !important; }
+.mdn-pestana:hover { color: #fff !important; }
+.mdn-pestana[aria-current="true"] { color: #fff !important; border-bottom-color: var(--mdn-naranja); }
+.mdn-pestana b { font-size: 14.5px; font-weight: 600; white-space: nowrap; }
+.mdn-pestana small { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: var(--mdn-tenue-2); }
+
+/* ---------- Cuerpo ---------- */
+.mdn-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: calc(100vh - var(--mdn-alto-cabecera)); }
+.mdn-principal { position: relative; display: flex; flex-direction: column; min-width: 0; background: radial-gradient(ellipse at 50% 35%, #173052 0%, var(--mdn-fondo) 72%); }
+.mdn-principal:fullscreen { background: var(--mdn-fondo); }
+
+.mdn-herramientas { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; padding: 12px 20px; }
+.mdn-seccion { display: flex; flex-direction: column; min-width: 0; }
+.mdn-seccion b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mdn-seccion span { font-size: 12.5px; color: var(--mdn-tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mdn-contador { font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: var(--mdn-texto-2); padding: 6px 12px; border-radius: 16px; background: var(--mdn-control); border: 1px solid var(--mdn-linea); white-space: nowrap; }
+.mdn-zoom { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+.mdn-icono { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; }
+.mdn-icono:hover { background: var(--mdn-linea); }
+.mdn-icono[disabled] { opacity: .35; cursor: default; }
+.mdn-zoom output { min-width: 46px; text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--mdn-tenue); }
+.mdn-sep { width: 1px; height: 22px; background: var(--mdn-borde); margin: 0 6px; }
+
+.mdn-escenario { flex: 1; display: flex; align-items: center; gap: 16px; padding: 8px 20px 16px; min-height: 0; }
+.mdn-flecha { flex: none; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--mdn-borde); background: var(--mdn-control); display: flex; align-items: center; justify-content: center; }
+.mdn-flecha:hover { background: var(--mdn-linea); border-color: var(--mdn-naranja); }
+.mdn-flecha[disabled] { opacity: .35; cursor: default; }
+.mdn-visor { flex: 1; min-width: 0; height: var(--mdn-alto-visor, 640px); overflow: auto; display: flex; touch-action: pan-y pinch-zoom; }
+.mdn-pliego { position: relative; margin: auto; flex: none; display: flex; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+.mdn-hoja { position: relative; flex: none; overflow: hidden; background: #fff; }
+.mdn-hoja > .mdn-escala { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.mdn-hoja::after { content: ''; position: absolute; top: 0; bottom: 0; width: 32px; pointer-events: none; }
+.mdn-pliego.es-doble > .mdn-hoja:first-child::after { right: 0; background: linear-gradient(90deg, rgba(0,0,0,0), rgba(0,0,0,.16)); }
+.mdn-pliego.es-doble > .mdn-hoja:nth-child(2)::after { left: 0; background: linear-gradient(270deg, rgba(0,0,0,0), rgba(0,0,0,.16)); }
+
+.mdn-tira { display: flex; gap: 10px; overflow-x: auto; padding: 10px 20px 16px; border-top: 1px solid var(--mdn-linea); background: rgba(11, 27, 46, .6); }
+.mdn-mini { flex: none; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 5px; border-radius: 6px; border: 2px solid transparent; background: transparent; }
+.mdn-mini:hover { border-color: var(--mdn-tenue-2); }
+.mdn-mini[aria-current="page"] { border-color: var(--mdn-naranja); }
+.mdn-mini > span:first-child { display: flex; gap: 1px; }
+.mdn-mini small { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: var(--mdn-tenue); }
+.mdn-mini[aria-current="page"] small { color: #fff; }
+.mdn-mp { position: relative; width: 40px; height: 52px; background: #fff; display: flex; flex-direction: column; gap: 3px; padding: 5px 4px; overflow: hidden; }
+.mdn-mp i { display: block; height: 4px; width: 22px; background: var(--mdn-azul); }
+.mdn-mp em { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: repeating-linear-gradient(90deg, #DCE3EB 0 9px, transparent 9px 11px); opacity: .9; }
+.mdn-mp.k-cover, .mdn-mp.k-back { background: var(--mdn-azul); }
+.mdn-mp.k-divider { background: var(--mdn-azul-osc); }
+.mdn-mp.k-cover i, .mdn-mp.k-divider i { background: var(--mdn-naranja); }
+.mdn-mp.k-back i { background: #fff; }
+
+/* ---------- Panel "En estas páginas" ---------- */
+.mdn-panel { position: sticky; top: calc(var(--mdn-top) + var(--mdn-alto-cabecera)); align-self: start; height: calc(100vh - var(--mdn-top) - var(--mdn-alto-cabecera)); overflow-y: auto; background: var(--mdn-panel); border-left: 1px solid var(--mdn-linea); padding: 18px 16px 24px; display: flex; flex-direction: column; gap: 14px; }
+.mdn-panel h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.mdn-panel-sub { font-size: 13px; color: var(--mdn-tenue); }
+.mdn-grupo { display: flex; flex-direction: column; gap: 6px; }
+.mdn-grupo-tit { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 6px 2px; border-bottom: 1px solid var(--mdn-linea); }
+.mdn-grupo-tit b { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+.mdn-grupo-tit small { font-size: 12px; color: var(--mdn-tenue-2); white-space: nowrap; }
+.mdn-prod { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 60px; padding: 6px; border-radius: 8px; background: var(--mdn-tarjeta); text-decoration: none; color: inherit; }
+.mdn-prod:hover { background: #1C3A5E; }
+.mdn-prod-img { position: relative; width: 48px; height: 48px; border-radius: 6px; background: #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.mdn-prod-img img { position: absolute; inset: 4px; width: 40px; height: 40px; object-fit: contain; }
+.mdn-prod-img span { font-family: 'IBM Plex Mono', monospace; font-size: 8.5px; color: #475569; text-align: center; padding: 2px; word-break: break-all; }
+.mdn-prod-txt { display: flex; flex-direction: column; min-width: 0; }
+.mdn-prod-txt b { font-family: 'IBM Plex Mono', monospace; font-weight: 500; font-size: 12px; color: var(--mdn-ambar); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mdn-prod-txt span { font-size: 13px; line-height: 1.3; color: var(--mdn-texto-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mdn-vacio { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 10px; background: var(--mdn-tarjeta); }
+.mdn-vacio p { margin: 0; font-size: 14px; line-height: 1.5; color: #C9D6E8; }
+.mdn-btn-sec { height: 40px; padding: 0 14px; border: 1px solid var(--mdn-borde); border-radius: 6px; background: transparent; font-size: 13.5px !important; font-weight: 600 !important; }
+.mdn-btn-sec:hover { border-color: var(--mdn-naranja); }
+.mdn-ayuda { margin-top: auto; padding: 14px; border-radius: 10px; border: 1px dashed var(--mdn-borde); display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--mdn-tenue); line-height: 1.45; }
+.mdn-ayuda b { font-size: 13.5px; color: #fff; }
+.mdn-ayuda a { color: var(--mdn-ambar); font-weight: 600; }
+
+/* ---------- Diálogo Descargar PDF ---------- */
+.mdn-modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+.mdn-modal[hidden] { display: none; }
+.mdn-modal-fondo { position: absolute; inset: 0; border: 0; background: rgba(3, 10, 20, .65); cursor: pointer; }
+.mdn-dialogo { position: relative; width: 100%; max-width: 640px; max-height: calc(100vh - 32px); overflow-y: auto; border-radius: 14px; background: #fff; color: #1F2937; display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(0, 0, 0, .45); }
+.mdn-dialogo * { box-sizing: border-box; }
+.mdn-dialogo button { font: inherit; cursor: pointer; }
+.mdn-dialogo :focus-visible { outline: 3px solid var(--mdn-azul, #003E7E); outline-offset: 2px; }
+.mdn-dlg-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 22px 12px; }
+.mdn-dlg-cab h2 { margin: 0 0 4px; font-size: 20px; font-weight: 700; color: #002856; }
+.mdn-dlg-cab p { margin: 0; font-size: 14px; line-height: 1.5; color: #475569; }
+.mdn-cerrar { flex: none; width: 44px; height: 44px; border: 0; border-radius: 8px; background: #EEF2F6; color: #1F2937; display: flex; align-items: center; justify-content: center; }
+.mdn-opciones { margin: 0; padding: 4px 22px 8px; border: 0; display: flex; flex-direction: column; gap: 8px; }
+.mdn-opcion { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; border: 1.5px solid #DDE3EA; background: #fff; cursor: pointer; }
+.mdn-opcion:has(input:checked) { border-color: #003E7E; background: #F1F6FC; }
+.mdn-opcion input { width: 18px; height: 18px; margin: 0; accent-color: #003E7E; }
+.mdn-opcion b { display: block; font-size: 15px; font-weight: 600; }
+.mdn-opcion small { display: block; font-size: 13px; color: #475569; }
+.mdn-opcion output { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; color: #475569; white-space: nowrap; }
+.mdn-previa { margin: 6px 22px 0; padding: 16px; border-radius: 10px; background: #DCE2EA; display: flex; flex-direction: column; gap: 12px; }
+.mdn-previa > span { font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #334155; }
+.mdn-previa-hojas { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.mdn-previa figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.mdn-previa figcaption { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: #334155; }
+.mdn-previa-hoja { position: relative; width: 122px; height: 158px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgba(15,23,42,.15), 0 6px 14px rgba(15,23,42,.18); }
+.mdn-previa-hoja > div { position: absolute; left: 0; top: 0; transform: scale(.15); transform-origin: 0 0; pointer-events: none; }
+.mdn-previa-mas { font-size: 13px; color: #334155; padding-bottom: 26px; }
+.mdn-ficha { margin: 0; padding: 12px 14px; border-radius: 8px; background: #fff; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; font-size: 13.5px; }
+.mdn-ficha dt { color: #64748B; }
+.mdn-ficha dd { margin: 0; font-weight: 600; }
+.mdn-ficha dd.mono { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; font-weight: 400; word-break: break-all; }
+.mdn-dlg-pie { display: flex; flex-direction: column; gap: 10px; padding: 16px 22px 20px; }
+.mdn-generar { height: 50px; border: 0; border-radius: 8px; background: #F7941D; color: #002856; font-size: 16px !important; font-weight: 700 !important; }
+.mdn-generar:hover { background: #F6AD1C; }
+.mdn-dlg-pie small { font-size: 13px; line-height: 1.45; color: #475569; text-align: center; }
+
+.mdn-aviso { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1001; display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 24px; background: #fff; color: #002856; font: 600 14px 'IBM Plex Sans', system-ui, sans-serif; box-shadow: 0 12px 32px rgba(0, 0, 0, .4); }
+.mdn-aviso[hidden] { display: none; }
+.mdn-aviso::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #F7941D; }
+
+/* ---------- Solo móvil ---------- */
+.mdn-solo-movil { display: none !important; }
+@media (max-width: 900px) {
+  .mdn-lector { --mdn-alto-cabecera: 0px; }
+  .mdn-cabecera { position: static; }
+  .mdn-barra { height: auto; padding: 10px 16px; gap: 10px; }
+  .mdn-titulo { display: none; }
+  .mdn-logo img { height: 24px; }
+  .mdn-pestanas { padding: 0 8px; }
+  .mdn-pestana { padding: 10px 12px 8px; }
+  .mdn-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .mdn-herramientas { grid-template-columns: minmax(0, 1fr); padding: 14px 16px 8px; }
+  .mdn-herramientas .mdn-contador, .mdn-herramientas .mdn-zoom { display: none; }
+  .mdn-escenario { padding: 0 16px; }
+  .mdn-escenario > .mdn-flecha { display: none; }
+  .mdn-visor { height: auto; }
+  .mdn-pliego { margin: 0; box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
+  .mdn-solo-movil { display: flex !important; }
+  .mdn-controles-movil { margin: 12px 16px 0; align-items: center; justify-content: space-between; background: var(--mdn-control); border: 1px solid var(--mdn-linea); border-radius: 10px; padding: 4px; }
+  .mdn-controles-movil .mdn-icono { width: 44px; height: 44px; }
+  .mdn-controles-movil output { font-family: 'IBM Plex Mono', monospace; font-size: 14px; min-width: 80px; text-align: center; }
+  .mdn-pista { padding: 6px 16px 0; font-size: 12.5px; color: var(--mdn-tenue); justify-content: center; }
+  .mdn-tira { padding: 10px 16px; border-top: 0; background: transparent; }
+  .mdn-mp { width: 36px; height: 46px; }
+  .mdn-panel { position: static; height: auto; border-left: 0; padding: 8px 16px 40px; background: transparent; }
+  .mdn-ayuda { margin-top: 8px; }
+  .mdn-btn-pdf { padding: 0 14px; }
+}
+
+/* ---------- Impresión / PDF ---------- */
+.mdn-impresion { display: none; }
+@page { size: 8.5in 11in; margin: 0; }
+/* Giro de hoja (lector.js → animarGiro) */
+.mdn-visor.girando { overflow: hidden; }
+.mdn-giro { position: absolute; inset: 0; z-index: 2; pointer-events: none; perspective: 2600px; }
+.mdn-giro > .mdn-hoja { position: absolute; top: 0; }
+.mdn-giro-hoja { position: absolute; top: 0; transform-style: preserve-3d; will-change: transform; }
+.mdn-giro-cara { position: absolute; inset: 0; overflow: hidden; background: #fff; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.mdn-giro-cara > .mdn-hoja { position: absolute; left: 0; top: 0; }
+.mdn-giro-dorso { transform: rotateY(180deg); }
+.mdn-giro-sombra { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.va-izq .mdn-giro-sombra { background: linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,0) 60%); }
+.va-izq .mdn-giro-sombra.es-dorso { background: linear-gradient(270deg, rgba(0,0,0,.45), rgba(0,0,0,0) 60%); }
+.va-der .mdn-giro-sombra { background: linear-gradient(270deg, rgba(0,0,0,.45), rgba(0,0,0,0) 60%); }
+.va-der .mdn-giro-sombra.es-dorso { background: linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,0) 60%); }
+.mdn-giro-hoja:not(.va-izq):not(.va-der) .mdn-giro-sombra { background: linear-gradient(90deg, rgba(0,0,0,.4), rgba(0,0,0,0) 70%); }
+
+@media print {
+  html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  body.mdn-imprimiendo > *:not(.mdn-impresion) { display: none !important; }
+  body.mdn-imprimiendo > .mdn-impresion { display: block !important; }
+  .mdn-impresion .mdn-hoja-print { width: 816px; height: 1056px; overflow: hidden; break-after: page; page-break-after: always; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .mdn-impresion .mdn-hoja-print:last-child { break-after: auto; page-break-after: auto; }
+}
+
+/* Dentro del layout del sitio (header y footer de macdelnorte.com) */
+.mdn-incrustado .mdn-logo { display: none; }
+/* El CSS del sitio le da padding/alto a todos los <header>: aquí no aplica */
+.mdn-incrustado .mdn-cabecera { padding: 0; height: auto; min-height: 0; box-shadow: none; }
+/* El header del sitio ya se queda fijo arriba: la barra y el panel del lector se desplazan normal */
+.mdn-incrustado .mdn-cabecera { position: relative; top: auto; }
+.mdn-incrustado .mdn-panel { position: relative; top: auto; height: auto; max-height: none; }
+.mdn-incrustado .mdn-cuerpo { min-height: 0; }
+/* Escritorio: el panel lateral no estira la página; toma el alto del visor y tiene su propio scroll */
+@media (min-width: 901px) {
+  .mdn-incrustado .mdn-panel { align-self: stretch; contain: size; overflow-y: auto; }
+}
+.mdn-folletos { background: var(--mdn-fondo, #0B1B2E); }
