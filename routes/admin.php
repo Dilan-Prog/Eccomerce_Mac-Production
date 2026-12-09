@@ -356,6 +356,7 @@ Route::delete('flash-sale/{id}', [FlashSaleController::class, 'destroy'])->name(
 /**General Settings */
 Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
 Route::put('general-setting-update', [SettingController::class, 'generalSettingUpdate'])->name('general-setting-update');
+Route::put('tienda-tipo-cambio', [SettingController::class, 'tiendaTipoCambioUpdate'])->name('tienda-tipo-cambio.update');
 
 /**Coupon routes */
 Route::put('coupons/change-status', [CouponController::class, 'changeStatus'])->name('coupons.change-status');

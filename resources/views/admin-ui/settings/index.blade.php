@@ -97,4 +97,38 @@
             </form>
         </div>
     </div>
+
+    <div class="au-card" style="margin-top:20px">
+        <div class="au-card-header">
+            <div class="au-card-title">Tipo de cambio de la Tienda (precios del catálogo)</div>
+        </div>
+        <div class="au-card-body">
+            @if ($tiendaUsd)
+                <div class="au-help-text" style="display:block;margin:0 0 16px;padding:10px 12px;background:var(--au-neutral-bg, #F5F7FA);border-radius:var(--au-radius-sm, 8px)">
+                    Tipo de cambio actual: <strong>${{ number_format((float) $tiendaUsd->tipo_cambio, 4) }} MXN por USD</strong>.
+                    Lo usan <strong>{{ $tiendaUsdProductos }}</strong> productos que en Aspel tienen su precio en dólares.
+                    Al guardar, sus precios en la tienda se recalculan de inmediato (precio Aspel &times; tipo de cambio + IVA).
+                    Los productos con precio personalizado y los que están en pesos no cambian. Aspel no actualiza este valor: solo cambia cuando lo guardas aquí.
+                </div>
+                <form action="{{ route('admin.tienda-tipo-cambio.update') }}" method="POST"
+                      onsubmit="return confirm('Se recalcularán los precios de la tienda de todos los productos en dólares con el nuevo tipo de cambio. ¿Continuar?');">
+                    @csrf
+                    @method('PUT')
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:end">
+                        <div class="au-field">
+                            <label class="au-label">Tipo de cambio USD &rarr; MXN de la tienda (pesos por dólar)<span class="au-required-mark">*</span></label>
+                            <input type="number" step="0.0001" min="1" max="1000" class="au-input" name="tienda_tipo_cambio_usd"
+                                   value="{{ old('tienda_tipo_cambio_usd', rtrim(rtrim(number_format((float) $tiendaUsd->tipo_cambio, 4, '.', ''), '0'), '.')) }}" required>
+                            @error('tienda_tipo_cambio_usd')<span class="au-help-text" style="color:#C0392B">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="au-field">
+                            <button type="submit" class="au-btn au-btn-primary">Guardar y recalcular precios</button>
+                        </div>
+                    </div>
+                </form>
+            @else
+                <div class="au-help-text">No se encontró la moneda USD en la tabla de monedas de Aspel.</div>
+            @endif
+        </div>
+    </div>
 @endsection
