@@ -8,6 +8,7 @@
 @section('content')
         @include('frontend.home.sections.banner-slider')
         @include('frontend.home.sections.section-shop-info')
+        @include('frontend.home.sections.como-comprar')
         @include('frontend.home.sections.opinion-google')
         @include('frontend.home.sections.categories-why-us')
         @include('frontend.home.sections.category-product-slider-one')
