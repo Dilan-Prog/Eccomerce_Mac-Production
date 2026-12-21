@@ -1,0 +1,267 @@
+/* Bóveda: tabla de notas, editor, propuestas y diferencias. Ver docs/boveda/01-diseno.md §9.4.
+   Todo bajo .admin-ui-v2 (como el resto de componentes) y con variables --au-*. */
+
+.admin-ui-v2 .bv-muted { color: var(--au-text-muted); font-size: var(--au-fs-sm); }
+.admin-ui-v2 .bv-mono,
+.admin-ui-v2 .bv-pre { font-family: var(--au-font-mono); font-size: 12.5px; line-height: 1.55; }
+.admin-ui-v2 .bv-pre {
+  margin: 0;
+  padding: var(--au-space-3);
+  background: var(--au-surface-subdued);
+  border: 1px solid var(--au-border);
+  border-radius: var(--au-radius-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 520px;
+  overflow: auto;
+}
+.admin-ui-v2 .bv-pre-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------- Filtros de las tablas ---------- */
+.admin-ui-v2 .bv-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--au-space-3);
+  align-items: flex-end;
+  margin-bottom: var(--au-space-3);
+}
+.admin-ui-v2 .bv-filtro { display: flex; flex-direction: column; gap: 4px; min-width: 160px; }
+.admin-ui-v2 .bv-filtro > span { font-size: var(--au-fs-sm); color: var(--au-text-subdued); }
+.admin-ui-v2 #bv-notas-tabla tbody tr[data-row-id],
+.admin-ui-v2 #bv-propuestas-tabla tbody tr[data-row-id] { cursor: pointer; }
+
+/* ---------- Avisos ---------- */
+.admin-ui-v2 .bv-aviso {
+  margin: 0 0 var(--au-space-4);
+  padding: 10px 12px;
+  border-radius: var(--au-radius-sm);
+  border: 1px solid var(--au-info-border);
+  background: var(--au-info-bg);
+  color: var(--au-text);
+  font-size: var(--au-fs-body);
+}
+.admin-ui-v2 .bv-aviso-warning { border-color: var(--au-warning-border); background: var(--au-warning-bg); }
+.admin-ui-v2 .bv-aviso-critical { border-color: var(--au-critical-border); background: var(--au-critical-bg); }
+
+/* ---------- Encabezado del editor ---------- */
+.admin-ui-v2 .bv-editor-meta { display: flex; flex-wrap: wrap; gap: var(--au-space-2); align-items: center; margin-top: 6px; }
+.admin-ui-v2 .bv-sucio { color: var(--au-warning); font-size: var(--au-fs-sm); font-weight: 600; }
+.admin-ui-v2 .bv-ruta-card { margin-bottom: var(--au-space-4); }
+.admin-ui-v2 .bv-ruta-fila { display: flex; gap: var(--au-space-3); align-items: flex-end; flex-wrap: wrap; }
+.admin-ui-v2 .bv-ruta-boveda { flex: 0 0 160px; margin: 0; }
+.admin-ui-v2 .bv-ruta-campo { flex: 1 1 320px; margin: 0; }
+
+/* ---------- Editor: dos columnas (texto | vista previa) ---------- */
+.admin-ui-v2 .bv-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--au-space-4);
+  align-items: start;
+  margin-bottom: var(--au-space-4);
+}
+.admin-ui-v2 .bv-editor-col { display: flex; flex-direction: column; gap: var(--au-space-4); min-width: 0; }
+.admin-ui-v2 .bv-editor-col > .au-card { margin: 0; }
+
+.admin-ui-v2 .bv-fm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--au-space-3);
+  align-items: end;
+}
+.admin-ui-v2 .bv-fm-grid .au-field { margin: 0; }
+.admin-ui-v2 .bv-fm-ancho { grid-column: span 2; }
+.admin-ui-v2 .bv-check { display: inline-flex; gap: 8px; align-items: center; min-height: 36px; font-size: var(--au-fs-body); }
+
+.admin-ui-v2 .bv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 1px solid var(--au-border-strong);
+  border-radius: var(--au-radius-sm);
+  background: var(--au-surface);
+}
+.admin-ui-v2 .bv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--au-radius-full);
+  background: var(--au-blue-050);
+  border: 1px solid var(--au-blue-100);
+  font-size: var(--au-fs-sm);
+}
+.admin-ui-v2 .bv-chip-quitar { border: 0; background: none; cursor: pointer; color: var(--au-text-muted); font-size: 14px; line-height: 1; padding: 0 2px; }
+.admin-ui-v2 .bv-chip-quitar:hover { color: var(--au-critical); }
+.admin-ui-v2 .bv-chips-input { flex: 1 1 120px; min-width: 80px; border: 0; outline: none; background: transparent; font: inherit; padding: 4px; }
+
+.admin-ui-v2 .bv-yaml { margin-top: var(--au-space-3); }
+.admin-ui-v2 .bv-yaml > summary { cursor: pointer; font-size: var(--au-fs-sm); color: var(--au-text-subdued); margin-bottom: 6px; }
+.admin-ui-v2 .bv-yaml textarea { width: 100%; resize: vertical; }
+
+.admin-ui-v2 .bv-cuerpo { position: relative; }
+.admin-ui-v2 .bv-textarea-cuerpo {
+  width: 100%;
+  min-height: 460px;
+  height: 62vh;
+  resize: vertical;
+  tab-size: 4;
+  white-space: pre-wrap;
+}
+.admin-ui-v2 textarea[readonly] { background: var(--au-surface-subdued); }
+
+/* Autocompletado de [[ */
+.admin-ui-v2 .bv-sugerencias {
+  position: absolute;
+  z-index: 30;
+  width: 300px;
+  max-height: 280px;
+  overflow: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--au-surface);
+  border: 1px solid var(--au-border-strong);
+  border-radius: var(--au-radius-md);
+  box-shadow: var(--au-shadow-popover);
+}
+.admin-ui-v2 .bv-sugerencia { display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border-radius: var(--au-radius-sm); cursor: pointer; }
+.admin-ui-v2 .bv-sugerencia strong { font-size: var(--au-fs-body); font-weight: 600; }
+.admin-ui-v2 .bv-sugerencia span { font-size: 11px; color: var(--au-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-ui-v2 .bv-sugerencia.is-activa,
+.admin-ui-v2 .bv-sugerencia:hover { background: var(--au-blue-050); }
+.admin-ui-v2 .bv-sugerencia.is-vacia { cursor: default; color: var(--au-text-muted); }
+
+/* ---------- Vista previa ---------- */
+.admin-ui-v2 .bv-preview-card { position: sticky; top: calc(var(--au-topbar-height) + 12px); }
+.admin-ui-v2 .bv-preview {
+  max-height: calc(100vh - var(--au-topbar-height) - 140px);
+  min-height: 200px;
+  overflow: auto;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--au-text);
+  overflow-wrap: anywhere;
+}
+.admin-ui-v2 .bv-preview h1,
+.admin-ui-v2 .bv-preview h2,
+.admin-ui-v2 .bv-preview h3,
+.admin-ui-v2 .bv-preview h4 { font-family: var(--au-font-heading); margin: 1.1em 0 0.5em; line-height: 1.3; }
+.admin-ui-v2 .bv-preview h1 { font-size: 1.5em; }
+.admin-ui-v2 .bv-preview h2 { font-size: 1.3em; }
+.admin-ui-v2 .bv-preview h3 { font-size: 1.12em; }
+.admin-ui-v2 .bv-preview p,
+.admin-ui-v2 .bv-preview ul,
+.admin-ui-v2 .bv-preview ol,
+.admin-ui-v2 .bv-preview blockquote,
+.admin-ui-v2 .bv-preview pre,
+.admin-ui-v2 .bv-preview table { margin: 0 0 0.85em; }
+.admin-ui-v2 .bv-preview ul,
+.admin-ui-v2 .bv-preview ol { padding-left: 1.4em; list-style: revert; }
+.admin-ui-v2 .bv-preview blockquote { padding: 6px 12px; border-left: 3px solid var(--au-blue-300); background: var(--au-surface-subdued); }
+.admin-ui-v2 .bv-preview code { font-family: var(--au-font-mono); font-size: 0.9em; background: var(--au-surface-subdued); padding: 1px 4px; border-radius: 4px; }
+.admin-ui-v2 .bv-preview pre { padding: 10px; background: var(--au-surface-subdued); border: 1px solid var(--au-border); border-radius: var(--au-radius-sm); overflow: auto; }
+.admin-ui-v2 .bv-preview pre code { background: none; padding: 0; }
+.admin-ui-v2 .bv-preview table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.admin-ui-v2 .bv-preview th,
+.admin-ui-v2 .bv-preview td { border: 1px solid var(--au-border); padding: 4px 8px; text-align: left; }
+.admin-ui-v2 .bv-preview a { color: var(--au-blue-600); }
+.admin-ui-v2 .bv-preview hr { border: 0; border-top: 1px solid var(--au-border); margin: 1em 0; }
+
+.admin-ui-v2 .bv-wikilink { color: var(--au-purple); text-decoration: none; border-bottom: 1px dashed currentColor; }
+.admin-ui-v2 a.bv-wikilink:hover,
+.admin-ui-v2 .bv-preview a[href*="/admin/boveda/notas/"]:hover { text-decoration: underline; }
+.admin-ui-v2 .bv-wikilink.is-roto { color: var(--au-critical); }
+.admin-ui-v2 .bv-wikilink.is-pendiente { color: var(--au-text-muted); }
+.admin-ui-v2 .bv-wikilink.is-externo { color: var(--au-text-subdued); border-bottom-style: dotted; }
+
+/* ---------- Páginas de manuales ---------- */
+.admin-ui-v2 .bv-paginas-card { margin-bottom: var(--au-space-4); }
+.admin-ui-v2 .bv-pag-nav { display: flex; flex-wrap: wrap; gap: var(--au-space-2); align-items: center; margin-bottom: var(--au-space-3); }
+.admin-ui-v2 .bv-pag-ir { display: inline-flex; gap: 6px; align-items: center; font-size: var(--au-fs-sm); }
+.admin-ui-v2 .bv-pag-ir input { width: 90px; }
+.admin-ui-v2 .bv-pagina + .bv-pagina { margin-top: var(--au-space-4); }
+.admin-ui-v2 .bv-pagina h4 { margin: 0 0 6px; font-size: var(--au-fs-body); }
+
+/* ---------- Paneles: versiones y enlaces ---------- */
+.admin-ui-v2 .bv-paneles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--au-space-4);
+  margin-bottom: var(--au-space-4);
+}
+.admin-ui-v2 .bv-paneles > .au-card { margin: 0; }
+.admin-ui-v2 .bv-versiones { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow: auto; }
+.admin-ui-v2 .bv-version {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--au-space-2);
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--au-border-row);
+}
+.admin-ui-v2 .bv-version:last-child { border-bottom: 0; }
+.admin-ui-v2 .bv-version > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.admin-ui-v2 .bv-version small { color: var(--au-text-muted); font-size: 11.5px; }
+.admin-ui-v2 .bv-version.is-actual strong { color: var(--au-success); }
+.admin-ui-v2 .bv-version-acciones { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.admin-ui-v2 .bv-version-vista { padding: var(--au-space-4); margin-bottom: var(--au-space-4); }
+.admin-ui-v2 .bv-version-vista-cab { display: flex; justify-content: space-between; align-items: center; gap: var(--au-space-2); margin-bottom: var(--au-space-3); }
+
+.admin-ui-v2 .bv-enlaces { display: grid; grid-template-columns: 1fr 1fr; gap: var(--au-space-4); }
+.admin-ui-v2 .bv-enlaces ul { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; }
+.admin-ui-v2 .bv-enlaces li { display: flex; flex-direction: column; padding: 4px 0; border-bottom: 1px solid var(--au-border-row); }
+.admin-ui-v2 .bv-enlaces li:last-child { border-bottom: 0; }
+.admin-ui-v2 .bv-enlaces small { color: var(--au-text-muted); font-size: 11.5px; overflow-wrap: anywhere; }
+.admin-ui-v2 .bv-subtitulo { font-size: var(--au-fs-sm); font-weight: 600; color: var(--au-text-subdued); margin: 0 0 6px; text-transform: uppercase; letter-spacing: 0.03em; }
+.admin-ui-v2 .bv-enlace { color: var(--au-blue-600); overflow-wrap: anywhere; }
+.admin-ui-v2 .bv-enlace.is-roto { color: var(--au-critical); }
+.admin-ui-v2 .bv-enlace.is-externo { color: var(--au-text-subdued); }
+.admin-ui-v2 .bv-enlace.is-vacio { color: var(--au-text-muted); }
+
+/* ---------- Diferencias ---------- */
+.admin-ui-v2 .bv-diff-caja { max-height: 560px; overflow: auto; border: 1px solid var(--au-border); border-radius: var(--au-radius-sm); }
+.admin-ui-v2 .bv-diff { width: 100%; border-collapse: collapse; font-family: var(--au-font-mono); font-size: 12px; line-height: 1.5; }
+.admin-ui-v2 .bv-diff thead th { position: sticky; top: 0; background: var(--au-surface-header); text-align: left; padding: 4px 8px; font-family: var(--au-font); border-bottom: 1px solid var(--au-border); }
+.admin-ui-v2 .bv-diff td { padding: 0 8px; vertical-align: top; }
+.admin-ui-v2 .bv-diff-num { width: 1%; white-space: nowrap; color: var(--au-text-disabled); text-align: right; user-select: none; border-right: 1px solid var(--au-border-row); }
+.admin-ui-v2 .bv-diff-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-ui-v2 .bv-diff-signo { display: inline-block; width: 1.2em; color: var(--au-text-muted); user-select: none; }
+.admin-ui-v2 .bv-diff-add,
+.admin-ui-v2 td.bv-diff-add { background: var(--au-success-bg); }
+.admin-ui-v2 .bv-diff-del,
+.admin-ui-v2 td.bv-diff-del { background: var(--au-critical-bg); }
+.admin-ui-v2 .bv-diff-lado td.bv-diff-del { text-decoration: none; }
+.admin-ui-v2 .bv-diff-vacio { background: var(--au-surface-subdued); }
+.admin-ui-v2 .bv-diff-salto td { text-align: center; color: var(--au-text-muted); background: var(--au-surface-subdued); padding: 2px 8px; font-family: var(--au-font); }
+.admin-ui-v2 .bv-diff-modos { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.admin-ui-v2 .bv-diff-modos .is-activo { border-color: var(--au-blue-500); color: var(--au-blue-700); }
+
+/* ---------- Propuestas ---------- */
+.admin-ui-v2 .bv-prop-info { margin-bottom: var(--au-space-4); }
+.admin-ui-v2 .bv-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--au-space-3); margin: 0; }
+.admin-ui-v2 .bv-dl dt { font-size: var(--au-fs-sm); color: var(--au-text-muted); margin-bottom: 2px; }
+.admin-ui-v2 .bv-dl dd { margin: 0; }
+.admin-ui-v2 .bv-dl-ancho { grid-column: 1 / -1; }
+.admin-ui-v2 .bv-contexto { margin-top: var(--au-space-3); }
+.admin-ui-v2 .bv-contexto > summary { cursor: pointer; font-size: var(--au-fs-sm); color: var(--au-text-subdued); margin-bottom: 6px; }
+.admin-ui-v2 .bv-revision { margin-bottom: var(--au-space-6); }
+.admin-ui-v2 .bv-revision-acciones { display: flex; justify-content: flex-end; gap: var(--au-space-2); margin-top: var(--au-space-3); }
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 1100px) {
+  .admin-ui-v2 .bv-editor,
+  .admin-ui-v2 .bv-paneles { grid-template-columns: minmax(0, 1fr); }
+  .admin-ui-v2 .bv-preview-card { position: static; }
+  .admin-ui-v2 .bv-preview { max-height: 60vh; }
+  .admin-ui-v2 .bv-textarea-cuerpo { height: 50vh; min-height: 320px; }
+}
+@media (max-width: 640px) {
+  .admin-ui-v2 .bv-enlaces { grid-template-columns: 1fr; }
+  .admin-ui-v2 .bv-fm-ancho { grid-column: auto; }
+  .admin-ui-v2 .bv-filtro { min-width: 0; flex: 1 1 140px; }
+  .admin-ui-v2 .bv-version { flex-direction: column; align-items: flex-start; }
+  .admin-ui-v2 .bv-version-acciones { justify-content: flex-start; }
+}
