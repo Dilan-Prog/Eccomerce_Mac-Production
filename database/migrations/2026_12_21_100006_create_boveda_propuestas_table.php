@@ -22,7 +22,8 @@ return new class extends Migration
             $table->json('contexto')->nullable();
             $table->string('estado', 20)->default('pendiente')->index();
             $table->unsignedInteger('version_base')->nullable();
-            $table->foreignId('token_id')->nullable()->constrained('boveda_api_tokens')->nullOnDelete();
+            // Tokens de n8n en la tabla común (Integraciones → n8n). Ver 2026_12_21_100007_unificar_tokens_n8n.
+            $table->foreignId('token_id')->nullable()->constrained('marketing_api_tokens')->nullOnDelete();
             $table->unsignedBigInteger('revisado_por')->nullable()->index();
             $table->timestamp('revisado_at')->nullable();
             $table->text('comentario_revision')->nullable();

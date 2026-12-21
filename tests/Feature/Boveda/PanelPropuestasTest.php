@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Boveda;
 
-use App\Models\BovedaApiToken;
+use App\Models\MarketingApiToken;
 use App\Models\BovedaNota;
 use App\Models\BovedaPropuesta;
 use App\Models\BovedaVersion;
@@ -60,7 +60,7 @@ class PanelPropuestasTest extends TestCase
 
     public function test_tabla_muestra_pendientes_por_defecto_y_filtra_por_boveda(): void
     {
-        $token = BovedaApiToken::generar('n8n agente', BovedaApiToken::SCOPE_PROPUESTAS)['token'];
+        $token = MarketingApiToken::generar('n8n agente', MarketingApiToken::SCOPE_BOVEDA_PROPUESTAS)['token'];
         $nota = $this->notaClientes('20 Situaciones/A', ['tipo' => 'situacion'], 'x', ['version' => 3]);
         $p1 = $this->propuesta(['titulo' => 'Mejorar A', 'nota_id' => $nota->id, 'version_base' => 2, 'token_id' => $token->id, 'motivo' => 'El cliente preguntó por plazos']);
         $p2 = $this->propuesta(['titulo' => 'Nueva técnica', 'boveda' => 'tecnica', 'ruta_sugerida' => '10 Equipos/X']);

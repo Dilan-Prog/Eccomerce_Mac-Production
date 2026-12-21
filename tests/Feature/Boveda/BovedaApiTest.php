@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Boveda;
 
-use App\Models\BovedaApiToken;
+use App\Models\MarketingApiToken;
 use App\Models\BovedaEnlace;
 use App\Models\BovedaNota;
 use App\Models\BovedaPagina;
@@ -31,9 +31,9 @@ class BovedaApiTest extends TestCase
 
     // ------------------------------------------------------------------ ayudas
 
-    private function bearer(string $scope = BovedaApiToken::SCOPE_LECTURA): string
+    private function bearer(string $scope = MarketingApiToken::SCOPE_BOVEDA_LECTURA): string
     {
-        return BovedaApiToken::generar('prueba', $scope)['secreto'];
+        return MarketingApiToken::generar('prueba', $scope)['secreto'];
     }
 
     /** GET sin cabecera Accept. */
@@ -92,19 +92,24 @@ class BovedaApiTest extends TestCase
         $this->getApi('/api/boveda/clientes/notas', 'bv_noexiste.secreto')->assertStatus(401)->assertExactJson($esperado);
         $this->getApi('/api/boveda/clientes/notas', 'sinpunto')->assertStatus(401);
 
-        ['token' => $token, 'secreto' => $secreto] = BovedaApiToken::generar('revocado', BovedaApiToken::SCOPE_LECTURA);
+        ['token' => $token, 'secreto' => $secreto] = MarketingApiToken::generar('revocado', MarketingApiToken::SCOPE_BOVEDA_LECTURA);
         $this->getApi('/api/boveda/clientes/notas', $token->key_id . '.otro-secreto')->assertStatus(401);
-        $token->update(['status' => false]);
+        $token->forceFill(['status' => false])->save();
         $this->getApi('/api/boveda/clientes/notas', $secreto)->assertStatus(401)->assertExactJson($esperado);
 
-        ['token' => $vencido, 'secreto' => $secretoVencido] = BovedaApiToken::generar('vencido', BovedaApiToken::SCOPE_LECTURA);
-        $vencido->update(['expires_at' => now()->subMinute()]);
+        ['token' => $vencido, 'secreto' => $secretoVencido] = MarketingApiToken::generar('vencido', MarketingApiToken::SCOPE_BOVEDA_LECTURA);
+        $vencido->forceFill(['expires_at' => now()->subMinute()])->save();
         $this->getApi('/api/boveda/clientes/notas', $secretoVencido)->assertStatus(401)->assertExactJson($esperado);
+
+        // Un token de otro uso de la tabla común (Email Marketing, Atribución) no abre la Bóveda.
+        foreach ([MarketingApiToken::SCOPE_MARKETING, MarketingApiToken::SCOPE_ATTRIBUTION] as $otroUso) {
+            $this->getApi('/api/boveda/clientes/notas', MarketingApiToken::generar('otro', $otroUso)['secreto'])->assertStatus(401)->assertExactJson($esperado);
+        }
     }
 
     public function test_token_valido_marca_ultimo_uso(): void
     {
-        ['token' => $token, 'secreto' => $secreto] = BovedaApiToken::generar('n8n', BovedaApiToken::SCOPE_LECTURA);
+        ['token' => $token, 'secreto' => $secreto] = MarketingApiToken::generar('n8n', MarketingApiToken::SCOPE_BOVEDA_LECTURA);
         $this->assertNull($token->last_used_at);
 
         $this->getApi('/api/boveda/clientes/notas', $secreto)->assertOk();
@@ -123,7 +128,7 @@ class BovedaApiTest extends TestCase
 
     public function test_token_de_propuestas_tambien_lee(): void
     {
-        $this->getApi('/api/boveda/clientes/notas', $this->bearer(BovedaApiToken::SCOPE_PROPUESTAS))->assertOk();
+        $this->getApi('/api/boveda/clientes/notas', $this->bearer(MarketingApiToken::SCOPE_BOVEDA_PROPUESTAS))->assertOk();
     }
 
     // ------------------------------------------------------------------ clientes/notas
@@ -433,7 +438,7 @@ class BovedaApiTest extends TestCase
 
     public function test_propuesta_201_guarda_token_y_version_base(): void
     {
-        ['token' => $token, 'secreto' => $secreto] = BovedaApiToken::generar('n8n', BovedaApiToken::SCOPE_PROPUESTAS);
+        ['token' => $token, 'secreto' => $secreto] = MarketingApiToken::generar('n8n', MarketingApiToken::SCOPE_BOVEDA_PROPUESTAS);
         $nota = $this->notaCliente('Cotización completa', ['version' => 4]);
 
         $respuesta = $this->postApi('/api/boveda/propuestas', [
@@ -465,7 +470,7 @@ class BovedaApiTest extends TestCase
 
     public function test_propuesta_422_en_json_sin_accept(): void
     {
-        $secreto = $this->bearer(BovedaApiToken::SCOPE_PROPUESTAS);
+        $secreto = $this->bearer(MarketingApiToken::SCOPE_BOVEDA_PROPUESTAS);
 
         $respuesta = $this->postApi('/api/boveda/propuestas', ['boveda' => 'otra', 'contenido' => ''], $secreto);
         $respuesta->assertStatus(422)->assertHeader('Content-Type', 'application/json');
@@ -483,7 +488,7 @@ class BovedaApiTest extends TestCase
 
     public function test_propuesta_nota_id_invalida_mismo_mensaje_que_inexistente(): void
     {
-        $secreto = $this->bearer(BovedaApiToken::SCOPE_PROPUESTAS);
+        $secreto = $this->bearer(MarketingApiToken::SCOPE_BOVEDA_PROPUESTAS);
         $archivada = $this->notaCliente('Vieja', ['estado' => BovedaNota::ESTADO_ARCHIVADA]);
         $sensible = $this->ficha('Price list', 'P1', ['indexar' => false, 'sensible' => true]);
         $tecnica = $this->ficha('Honeywell UDC2500', 'UDC2500');
@@ -525,15 +530,15 @@ class BovedaApiTest extends TestCase
             ->expectsOutputToContain('NO se vuelve a mostrar')
             ->assertSuccessful();
 
-        $token = BovedaApiToken::query()->where('name', 'n8n Kommo')->firstOrFail();
-        $this->assertSame('propuestas', $token->scope);
+        $token = MarketingApiToken::query()->where('name', 'n8n Kommo')->firstOrFail();
+        $this->assertSame('boveda_propuestas', $token->scope);
         $this->assertTrue($token->status);
         $this->assertTrue($token->expires_at->between(now()->addDays(29), now()->addDays(31)));
         $this->assertStringStartsWith('bv_', $token->key_id);
 
         $this->artisan('boveda:token', ['nombre' => 'fecha', '--expira' => '2099-06-30'])->assertSuccessful();
-        $this->assertSame('2099-06-30 23:59:59', BovedaApiToken::query()->where('name', 'fecha')->firstOrFail()->expires_at->format('Y-m-d H:i:s'));
-        $this->assertSame('lectura', BovedaApiToken::query()->where('name', 'fecha')->firstOrFail()->scope);
+        $this->assertSame('2099-06-30 23:59:59', MarketingApiToken::query()->where('name', 'fecha')->firstOrFail()->expires_at->format('Y-m-d H:i:s'));
+        $this->assertSame('boveda_lectura', MarketingApiToken::query()->where('name', 'fecha')->firstOrFail()->scope);
 
         $this->artisan('boveda:token', ['--revocar' => $token->key_id])->assertSuccessful();
         $this->assertFalse($token->fresh()->status);
@@ -543,7 +548,7 @@ class BovedaApiTest extends TestCase
         $this->artisan('boveda:token', ['nombre' => 'invalida', '--expira' => '2027-02-31'])->assertFailed();
         $this->artisan('boveda:token')->assertFailed();
         $this->artisan('boveda:token', ['--revocar' => 'bv_noexiste'])->assertFailed();
-        $this->assertSame(2, BovedaApiToken::query()->count());
+        $this->assertSame(2, MarketingApiToken::query()->count());
     }
 
     public function test_comando_muestra_un_token_que_funciona(): void
@@ -552,6 +557,6 @@ class BovedaApiTest extends TestCase
         $this->assertSame(1, preg_match('/\b(bv_[a-z0-9]{16}\.[A-Za-z0-9]{40})\b/', Artisan::output(), $m));
 
         $this->getApi('/api/boveda/clientes/notas', $m[1])->assertOk();
-        $this->assertArrayNotHasKey('secret_hash', BovedaApiToken::query()->firstOrFail()->toArray());
+        $this->assertArrayNotHasKey('secret_hash', MarketingApiToken::query()->firstOrFail()->toArray());
     }
 }

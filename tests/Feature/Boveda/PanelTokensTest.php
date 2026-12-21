@@ -2,10 +2,11 @@
 
 namespace Tests\Feature\Boveda;
 
-use App\Models\BovedaApiToken;
+use App\Models\MarketingApiToken;
 use App\Models\Role;
 use App\Models\RoleModulePermission;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\CreatesBovedaTables;
@@ -13,7 +14,8 @@ use Tests\Support\InteractsWithAttributionTestMode;
 use Tests\TestCase;
 
 /**
- * Panel Bóveda → Tokens API (Backend\BovedaTokenController). Ver docs/boveda/01-diseno.md §9.
+ * Tokens de la Bóveda en la pantalla unificada Integraciones → n8n (MarketingApiTokenController,
+ * tabla común marketing_api_tokens, usos boveda_lectura / boveda_propuestas). Ver docs/boveda/01-diseno.md §11.
  */
 class PanelTokensTest extends TestCase
 {
@@ -36,18 +38,16 @@ class PanelTokensTest extends TestCase
         return User::factory()->create(['role' => 'admin']);
     }
 
-    /** Admin con rol propio: módulo boveda con las acciones indicadas (o sin el módulo si $modulo = false). */
-    private function adminRestringido(array $acciones, bool $modulo = true): User
+    /** Admin con rol propio y el módulo indicado con las acciones dadas. */
+    private function adminConModulo(string $modulo, array $acciones): User
     {
         $role = Role::create(['name' => 'Rol ' . uniqid(), 'slug' => 'rol-' . uniqid(), 'is_system' => false]);
         RoleModulePermission::create(['role_id' => $role->id, 'module_key' => 'dashboard', 'can_access' => true]);
-        if ($modulo) {
-            $permiso = ['role_id' => $role->id, 'module_key' => 'boveda', 'can_access' => true];
-            foreach (RoleModulePermission::GRANULAR_ACTIONS as $accion) {
-                $permiso['can_' . $accion] = in_array($accion, $acciones, true);
-            }
-            RoleModulePermission::create($permiso);
+        $permiso = ['role_id' => $role->id, 'module_key' => $modulo, 'can_access' => true];
+        foreach (RoleModulePermission::GRANULAR_ACTIONS as $accion) {
+            $permiso['can_' . $accion] = in_array($accion, $acciones, true);
         }
+        RoleModulePermission::create($permiso);
 
         return User::factory()->create(['role' => 'admin', 'role_id' => $role->id]);
     }
@@ -60,167 +60,162 @@ class PanelTokensTest extends TestCase
         ]);
     }
 
-    // ------------------------------------------------------------------ acceso
-
-    public function test_invitado_y_no_admin_no_entran(): void
+    public function test_la_pantalla_unificada_muestra_los_cuatro_usos_y_la_api_de_la_boveda(): void
     {
-        $this->get('/admin/boveda/tokens')->assertRedirect();
+        MarketingApiToken::generar('n8n Kommo', MarketingApiToken::SCOPE_BOVEDA_LECTURA);
+        MarketingApiToken::generar('Correos', MarketingApiToken::SCOPE_MARKETING);
+        $this->actingAs($this->admin());
 
-        $usuario = User::factory()->create(['role' => 'user']);
-        $this->actingAs($usuario)->get('/admin/boveda/tokens')->assertStatus(302);
+        $this->get('/admin/marketing-tokens')
+            ->assertOk()
+            ->assertSee('Integraciones — n8n')
+            ->assertSee('API de la Bóveda (agente de WhatsApp)')
+            ->assertSee('API de atribución (Google Ads)')
+            ->assertSee(url('/api/boveda/clientes/notas'), false)
+            ->assertSee('Header Auth');
+
+        $this->get('/admin/marketing-tokens/create-fragment')
+            ->assertOk()
+            ->assertSee('value="boveda_lectura"', false)
+            ->assertSee('value="boveda_propuestas"', false)
+            ->assertSee('value="marketing"', false)
+            ->assertSee('value="attribution"', false)
+            ->assertSee('name="expires_at"', false);
+
+        $tabla = $this->getJson('/admin/marketing-tokens/table-data?filter=boveda')->assertOk();
+        $tabla->assertJsonPath('total', 1)
+            ->assertJsonPath('rows.0.cells.name', 'n8n Kommo')
+            ->assertJsonPath('rows.0.cells.scope.label', 'Bóveda (lectura)')
+            ->assertJsonPath('rows.0.cells.expires_at', 'No vence')
+            ->assertJsonPath('rows.0.cells.status.label', 'Activo');
+
+        $this->getJson('/admin/marketing-tokens/table-data')->assertJsonPath('total', 2);
     }
 
-    public function test_admin_completo_ve_la_pantalla_y_la_tabla(): void
+    public function test_la_ruta_vieja_de_tokens_de_la_boveda_redirige(): void
     {
-        BovedaApiToken::generar('n8n Kommo', BovedaApiToken::SCOPE_LECTURA);
-
         $this->actingAs($this->admin())
             ->get('/admin/boveda/tokens')
-            ->assertOk()
-            ->assertViewIs('admin-ui.boveda.tokens.index')
-            ->assertSee('Crear token')
-            ->assertSee('Lectura y propuestas')
-            ->assertSee('Header Auth')
-            ->assertSee(url('/api/boveda/clientes/notas'), false)
-            ->assertSee('admin-ui/js/boveda/tokens.js', false)
-            ->assertSee('admin-ui/css/components/boveda-herramientas.css', false);
-
-        $this->getJson('/admin/boveda/tokens/table-data')
-            ->assertOk()
-            ->assertJsonPath('total', 1)
-            ->assertJsonPath('rows.0.cells.name', 'n8n Kommo')
-            ->assertJsonPath('rows.0.cells.scope.label', 'Solo lectura')
-            ->assertJsonPath('rows.0.cells.status.label', 'Activo')
-            ->assertJsonPath('rows.0.cells.expires_at', 'No vence')
-            ->assertJsonPath('rows.0.cells.action.0.label', 'Revocar')
-            ->assertJsonPath('rows.0.cells.action.1.label', 'Eliminar')
-            ->assertJsonMissingPath('rows.0.cells.secret_hash');
+            ->assertRedirect('/admin/marketing-tokens?filter=boveda');
     }
 
-    public function test_rol_sin_modulo_boveda_recibe_403(): void
+    public function test_el_sidebar_tiene_integraciones_y_ya_no_el_menu_de_tokens_de_la_boveda(): void
     {
-        $token = BovedaApiToken::generar('x')['token'];
-        $this->actingAs($this->adminRestringido([], false));
+        $html = $this->actingAs($this->admin())->get('/admin/marketing-tokens')->assertOk()->getContent();
 
-        $this->get('/admin/boveda/tokens')->assertForbidden();
-        $this->getJson('/admin/boveda/tokens/table-data')->assertForbidden();
-        $this->postJson('/admin/boveda/tokens', ['name' => 'a', 'scope' => 'lectura'])->assertForbidden();
-        $this->postJson("/admin/boveda/tokens/{$token->id}/revocar")->assertForbidden();
-        $this->deleteJson("/admin/boveda/tokens/{$token->id}")->assertForbidden();
-        $this->assertSame(1, BovedaApiToken::count());
-        $this->assertTrue($token->fresh()->status);
+        $this->assertStringContainsString('<span>Integraciones</span>', $html);
+        $this->assertStringNotContainsString('Tokens API (n8n)', $html);
+        $this->assertStringNotContainsString('Integración (n8n)', $html);
     }
 
-    public function test_rol_solo_ver_no_crea_revoca_ni_borra(): void
-    {
-        $token = BovedaApiToken::generar('x')['token'];
-        $this->actingAs($this->adminRestringido(['view']));
-
-        $this->get('/admin/boveda/tokens')->assertOk()->assertDontSee('id="bv-token-form"', false);
-        $this->getJson('/admin/boveda/tokens/table-data')->assertOk();
-        $this->postJson('/admin/boveda/tokens', ['name' => 'a', 'scope' => 'lectura'])->assertForbidden();
-        $this->postJson("/admin/boveda/tokens/{$token->id}/revocar")->assertForbidden();
-        $this->deleteJson("/admin/boveda/tokens/{$token->id}")->assertForbidden();
-        $this->assertSame(1, BovedaApiToken::count());
-    }
-
-    public function test_permisos_por_accion(): void
-    {
-        $a = BovedaApiToken::generar('a')['token'];
-        $b = BovedaApiToken::generar('b')['token'];
-
-        $this->actingAs($this->adminRestringido(['create']));
-        $this->postJson('/admin/boveda/tokens', ['name' => 'nuevo', 'scope' => 'lectura'])->assertOk();
-
-        $this->actingAs($this->adminRestringido(['edit']));
-        $this->postJson("/admin/boveda/tokens/{$a->id}/revocar")->assertOk();
-        $this->deleteJson("/admin/boveda/tokens/{$b->id}")->assertForbidden();
-
-        $this->actingAs($this->adminRestringido(['delete']));
-        $this->deleteJson("/admin/boveda/tokens/{$b->id}")->assertOk();
-        $this->assertNull(BovedaApiToken::find($b->id));
-    }
-
-    // ------------------------------------------------------------------ crear / usar / revocar
-
-    public function test_crear_muestra_el_secreto_una_vez_y_autentica_la_api(): void
+    public function test_crear_token_de_boveda_desde_la_pantalla_unificada_y_usarlo(): void
     {
         $this->actingAs($this->admin());
 
-        $respuesta = $this->postJson('/admin/boveda/tokens', [
+        $respuesta = $this->postJson('/admin/marketing-tokens', [
             'name' => 'n8n Kommo',
-            'scope' => BovedaApiToken::SCOPE_PROPUESTAS,
+            'scope' => MarketingApiToken::SCOPE_BOVEDA_PROPUESTAS,
             'expires_at' => now()->addMonth()->format('Y-m-d'),
         ])->assertOk()->assertJsonPath('status', 'success');
 
-        $secreto = $respuesta->json('data.token');
-        $keyId = $respuesta->json('data.key_id');
+        $secreto = $respuesta->json('reveal_secret');
         $this->assertMatchesRegularExpression('/^bv_[a-z0-9]{16}\.[A-Za-z0-9]{40}$/', $secreto);
-        $this->assertStringStartsWith($keyId . '.', $secreto);
 
-        $token = BovedaApiToken::query()->where('key_id', $keyId)->firstOrFail();
-        $this->assertSame('propuestas', $token->scope);
+        $token = MarketingApiToken::query()->where('key_id', explode('.', $secreto)[0])->firstOrFail();
+        $this->assertSame(MarketingApiToken::SCOPE_BOVEDA_PROPUESTAS, $token->scope);
         $this->assertSame(now()->addMonth()->endOfDay()->format('Y-m-d H:i:s'), $token->expires_at->format('Y-m-d H:i:s'));
-        $this->assertNotSame($secreto, $token->secret_hash);
 
         // La tabla nunca vuelve a mostrar el secreto: solo los últimos 4.
-        $tabla = $this->getJson('/admin/boveda/tokens/table-data')->assertOk();
+        $tabla = $this->getJson('/admin/marketing-tokens/table-data')->assertOk();
         $this->assertStringNotContainsString(explode('.', $secreto)[1], $tabla->getContent());
-        $tabla->assertJsonPath('rows.0.cells.secret_last_four', '••••' . substr($secreto, -4));
 
-        // Autentica la API de n8n.
+        // Abre la Bóveda; no abre marketing.
         $this->apiClientes($secreto)->assertOk()->assertExactJson([]);
         $this->assertNotNull($token->fresh()->last_used_at);
+        $this->getJson('/api/marketing/customers', ['Authorization' => 'Bearer ' . $secreto])->assertStatus(401);
 
-        // Revocar → 401.
-        $this->postJson("/admin/boveda/tokens/{$token->id}/revocar")->assertOk()->assertJsonPath('status', 'success');
-        $this->assertFalse($token->fresh()->status);
+        // Revocar desde Editar → 401.
+        $this->putJson("/admin/marketing-tokens/{$token->id}", ['name' => 'n8n Kommo', 'status' => 0])->assertOk();
         $this->apiClientes($secreto)->assertStatus(401)->assertJsonPath('message', 'Token inválido o revocado.');
-
-        $this->getJson('/admin/boveda/tokens/table-data?filter=revocados')
-            ->assertJsonPath('total', 1)
-            ->assertJsonPath('rows.0.cells.status.label', 'Revocado')
-            ->assertJsonPath('rows.0.cells.action.0.label', 'Eliminar');
-
-        // Eliminar.
-        $this->deleteJson("/admin/boveda/tokens/{$token->id}")->assertOk();
-        $this->assertSame(0, BovedaApiToken::count());
     }
 
-    public function test_validacion_al_crear(): void
+    public function test_un_token_de_marketing_creado_aqui_sigue_con_formato_mk(): void
+    {
+        $secreto = $this->actingAs($this->admin())
+            ->postJson('/admin/marketing-tokens', ['name' => 'Correos', 'scope' => 'marketing'])
+            ->assertOk()
+            ->json('reveal_secret');
+
+        $this->assertMatchesRegularExpression('/^mk_[A-Za-z0-9]{16}\.[A-Za-z0-9]{40}$/', $secreto);
+        $this->apiClientes($secreto)->assertStatus(401);
+    }
+
+    public function test_vencimiento_al_crear_y_al_editar(): void
     {
         $this->actingAs($this->admin());
 
-        $this->postJson('/admin/boveda/tokens', ['scope' => 'lectura'])->assertStatus(422)->assertJsonValidationErrors('name');
-        $this->postJson('/admin/boveda/tokens', ['name' => 'x', 'scope' => 'admin'])->assertStatus(422)->assertJsonValidationErrors('scope');
-        $this->postJson('/admin/boveda/tokens', ['name' => 'x', 'scope' => 'lectura', 'expires_at' => now()->format('Y-m-d')])
+        $this->postJson('/admin/marketing-tokens', ['name' => 'x', 'scope' => 'boveda_lectura', 'expires_at' => now()->format('Y-m-d')])
             ->assertStatus(422)->assertJsonValidationErrors('expires_at');
-        $this->postJson('/admin/boveda/tokens', ['name' => 'x', 'scope' => 'lectura', 'expires_at' => '31/12/2030'])
+        $this->postJson('/admin/marketing-tokens', ['name' => 'x', 'scope' => 'boveda_lectura', 'expires_at' => '31/12/2030'])
             ->assertStatus(422)->assertJsonValidationErrors('expires_at');
-        $this->assertSame(0, BovedaApiToken::count());
+        $this->assertSame(0, MarketingApiToken::count());
 
-        $this->postJson('/admin/boveda/tokens', ['name' => 'sin vencimiento', 'scope' => 'lectura'])->assertOk();
-        $this->assertNull(BovedaApiToken::query()->firstOrFail()->expires_at);
+        $this->postJson('/admin/marketing-tokens', ['name' => 'sin vencimiento', 'scope' => 'boveda_lectura'])->assertOk();
+        $token = MarketingApiToken::query()->firstOrFail();
+        $this->assertNull($token->expires_at);
+
+        // Poner fecha, luego quitarla.
+        $this->putJson("/admin/marketing-tokens/{$token->id}", ['name' => 'x', 'status' => 1, 'expires_at' => '2099-06-30'])->assertOk();
+        $this->assertSame('2099-06-30 23:59:59', $token->fresh()->expires_at->format('Y-m-d H:i:s'));
+        $this->putJson("/admin/marketing-tokens/{$token->id}", ['name' => 'x', 'status' => 1, 'expires_at' => ''])->assertOk();
+        $this->assertNull($token->fresh()->expires_at);
+
+        // Un token vencido se puede renombrar o revocar sin tocar su fecha; una fecha nueva en el pasado no.
+        $token->forceFill(['expires_at' => now()->subDays(2)])->save();
+        $fecha = $token->fresh()->expires_at->format('Y-m-d');
+        $this->getJson('/admin/marketing-tokens/table-data')->assertJsonPath('rows.0.cells.status.label', 'Vencido');
+        $this->putJson("/admin/marketing-tokens/{$token->id}", ['name' => 'renombrado', 'status' => 0, 'expires_at' => $fecha])->assertOk();
+        $this->putJson("/admin/marketing-tokens/{$token->id}", ['name' => 'y', 'status' => 1, 'expires_at' => now()->subDay()->format('Y-m-d')])
+            ->assertStatus(422);
     }
 
-    public function test_token_vencido_se_ve_como_vencido(): void
+    public function test_los_tokens_dependen_del_permiso_de_integraciones_no_del_de_la_boveda(): void
     {
-        $token = BovedaApiToken::generar('viejo')['token'];
-        $token->expires_at = now()->subDay();
-        $token->save();
+        $this->actingAs($this->adminConModulo('boveda', ['view', 'create', 'edit', 'delete', 'export']));
+        $this->getJson('/admin/marketing-tokens/table-data')->assertForbidden();
+        $this->postJson('/admin/marketing-tokens', ['name' => 'x', 'scope' => 'boveda_lectura'])->assertForbidden();
 
-        $this->actingAs($this->admin())
-            ->getJson('/admin/boveda/tokens/table-data')
-            ->assertJsonPath('rows.0.cells.status.label', 'Vencido');
+        $this->actingAs($this->adminConModulo('marketing-integracion', ['view', 'create']));
+        $this->getJson('/admin/marketing-tokens/table-data')->assertOk();
+        $this->postJson('/admin/marketing-tokens', ['name' => 'x', 'scope' => 'boveda_lectura'])->assertOk();
     }
 
-    public function test_rutas_de_escritura_no_aceptan_get(): void
+    public function test_la_migracion_pasa_los_tokens_viejos_de_la_boveda_y_siguen_funcionando(): void
     {
-        $token = BovedaApiToken::generar('x')['token'];
-        $this->actingAs($this->admin());
+        // Simula una staging que ya tenía boveda_api_tokens con un token y una propuesta suya.
+        Schema::dropIfExists('boveda_api_tokens');
+        (require database_path('migrations/2026_12_21_100005_create_boveda_api_tokens_table.php'))->up();
+        MarketingApiToken::generar('ya existente', MarketingApiToken::SCOPE_MARKETING); // ocupa el id 1 de la tabla común
 
-        $this->get("/admin/boveda/tokens/{$token->id}/revocar")->assertStatus(405);
-        $this->postJson('/admin/boveda/tokens/999/revocar')->assertNotFound();
-        $this->deleteJson('/admin/boveda/tokens/999')->assertNotFound();
+        $keyId = 'bv_viejo0000000001';
+        $secret = str_repeat('a', 40);
+        DB::table('boveda_api_tokens')->insert([
+            'id' => 1, 'name' => 'n8n viejo', 'key_id' => $keyId, 'secret_hash' => bcrypt($secret),
+            'secret_last_four' => 'aaaa', 'scope' => 'propuestas', 'status' => 1,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $propuestaId = DB::table('boveda_propuestas')->insertGetId([
+            'boveda' => 'clientes', 'titulo' => 'X', 'contenido' => 'Y', 'estado' => 'pendiente', 'token_id' => 1,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        (require database_path('migrations/2026_12_21_100007_unificar_tokens_n8n.php'))->up();
+
+        $this->assertFalse(Schema::hasTable('boveda_api_tokens'));
+        $nuevo = MarketingApiToken::query()->where('key_id', $keyId)->firstOrFail();
+        $this->assertSame(MarketingApiToken::SCOPE_BOVEDA_PROPUESTAS, $nuevo->scope);
+        $this->assertNotSame(1, $nuevo->id);
+        $this->assertSame($nuevo->id, (int) DB::table('boveda_propuestas')->where('id', $propuestaId)->value('token_id'));
+        $this->apiClientes("{$keyId}.{$secret}")->assertOk();
     }
 }

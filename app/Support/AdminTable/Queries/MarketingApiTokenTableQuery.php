@@ -36,7 +36,11 @@ class MarketingApiTokenTableQuery extends AdminTableQuery
                 'type' => 'badge',
                 'render' => fn (Model $row) => [
                     'label' => $row->useLabel(),
-                    'tone' => $row->scope === MarketingApiToken::SCOPE_ATTRIBUTION ? 'warning' : 'info',
+                    'tone' => match ($row->scope) {
+                        MarketingApiToken::SCOPE_ATTRIBUTION => 'warning',
+                        MarketingApiToken::SCOPE_BOVEDA_LECTURA, MarketingApiToken::SCOPE_BOVEDA_PROPUESTAS => 'success',
+                        default => 'info',
+                    },
                 ],
             ],
             [
@@ -53,13 +57,20 @@ class MarketingApiTokenTableQuery extends AdminTableQuery
                 'render' => fn (Model $row) => $row->last_used_at ? $row->last_used_at->format('d/m/Y H:i') : 'Nunca',
             ],
             [
+                'key' => 'expires_at',
+                'label' => 'Vence',
+                'render' => fn (Model $row) => $row->expires_at ? $row->expires_at->format('d/m/Y') : 'No vence',
+            ],
+            [
                 'key' => 'status',
                 'label' => 'Estado',
                 'type' => 'badge',
                 'sortable' => true,
-                'render' => fn (Model $row) => $row->status
-                    ? ['label' => 'Activo', 'tone' => 'success']
-                    : ['label' => 'Revocado', 'tone' => 'critical'],
+                'render' => fn (Model $row) => match (true) {
+                    !$row->status => ['label' => 'Revocado', 'tone' => 'critical'],
+                    $row->isExpired() => ['label' => 'Vencido', 'tone' => 'warning'],
+                    default => ['label' => 'Activo', 'tone' => 'success'],
+                },
             ],
             [
                 'key' => 'action',
@@ -82,6 +93,7 @@ class MarketingApiTokenTableQuery extends AdminTableQuery
         if (Schema::hasColumn('marketing_api_tokens', 'scope')) {
             $filters[] = ['key' => 'marketing', 'label' => 'Email Marketing', 'apply' => fn (Builder $q) => $q->forUse(MarketingApiToken::SCOPE_MARKETING)];
             $filters[] = ['key' => 'atribucion', 'label' => 'Atribución', 'apply' => fn (Builder $q) => $q->forUse(MarketingApiToken::SCOPE_ATTRIBUTION)];
+            $filters[] = ['key' => 'boveda', 'label' => 'Bóveda', 'apply' => fn (Builder $q) => $q->whereIn('scope', MarketingApiToken::SCOPES_BOVEDA)];
         }
 
         return $filters;

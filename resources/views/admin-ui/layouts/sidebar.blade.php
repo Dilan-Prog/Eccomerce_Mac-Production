@@ -124,13 +124,23 @@
         @endif
 
         @if ($__auUser->canAccessModule('marketing-integracion'))
-        <div class="au-nav-item has-submenu {{ setActive(['admin.marketing-tokens.*', 'admin.email-templates.*', 'admin.email-marketing.*', 'admin.email-lists.*', 'admin.email-campaigns.*', 'admin.email-sequences.*']) ? 'is-active is-open' : '' }}" data-nav-key="marketing">
+        {{-- Todos los tokens de n8n (Email Marketing, Atribución y Bóveda) en una sola pantalla. --}}
+        <div class="au-nav-item has-submenu {{ setActive(['admin.marketing-tokens.*']) ? 'is-active is-open' : '' }}" data-nav-key="integraciones">
+            <a href="#" class="au-nav-link">
+                <i class="fas fa-plug au-nav-icon"></i><span>Integraciones</span>
+                <i class="fas fa-chevron-right au-nav-caret"></i>
+            </a>
+            <div class="au-nav-submenu">
+                <a href="{{ route('admin.marketing-tokens.index') }}" class="au-nav-link">n8n</a>
+            </div>
+        </div>
+
+        <div class="au-nav-item has-submenu {{ setActive(['admin.email-templates.*', 'admin.email-marketing.*', 'admin.email-lists.*', 'admin.email-campaigns.*', 'admin.email-sequences.*']) ? 'is-active is-open' : '' }}" data-nav-key="marketing">
             <a href="#" class="au-nav-link">
                 <i class="fas fa-bullhorn au-nav-icon"></i><span>Marketing</span>
                 <i class="fas fa-chevron-right au-nav-caret"></i>
             </a>
             <div class="au-nav-submenu">
-                <a href="{{ route('admin.marketing-tokens.index') }}" class="au-nav-link">Integración (n8n)</a>
                 {{-- Una sola entrada para todo el módulo: Plantillas, Listas,
                      Campañas y Secuencias viven en pestañas de esta pantalla.
                      Las rutas admin.email-templates.* siguen existiendo, así
@@ -151,7 +161,6 @@
                 <a href="{{ route('admin.boveda.propuestas.index') }}" class="au-nav-link">Propuestas de la IA</a>
                 <a href="{{ route('admin.boveda.grafo.index') }}" class="au-nav-link">Grafo</a>
                 <a href="{{ route('admin.boveda.sincronizar.index') }}" class="au-nav-link">Importar / Exportar</a>
-                <a href="{{ route('admin.boveda.tokens.index') }}" class="au-nav-link">Tokens API (n8n)</a>
             </div>
         </div>
         @endif

@@ -2,14 +2,15 @@
 
 namespace App\Console\Commands;
 
-use App\Models\BovedaApiToken;
+use App\Models\MarketingApiToken;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Throwable;
 
 /**
- * Crea o revoca tokens de la API /api/boveda/* mientras no existe la pantalla del panel (Fase 2).
- * Ver docs/boveda/01-diseno.md §5.1.
+ * Crea o revoca tokens de la API /api/boveda/* desde la terminal. Son los mismos tokens de la pantalla
+ * Integraciones → n8n (tabla marketing_api_tokens, uso boveda_lectura / boveda_propuestas).
+ * Ver docs/boveda/01-diseno.md §5.1 y §11.
  *
  *   php artisan boveda:token "n8n Kommo" --scope=lectura --expira=2027-06-30
  *   php artisan boveda:token "n8n propuestas" --scope=propuestas --expira="+90 days"
@@ -47,8 +48,9 @@ class BovedaToken extends Command
         }
 
         $scope = trim((string) $this->option('scope'));
-        if (!array_key_exists($scope, BovedaApiToken::scopeLabels())) {
-            $this->error("Scope no válido: '{$scope}'. Usa: " . implode(' | ', array_keys(BovedaApiToken::scopeLabels())));
+        $usos = ['lectura' => MarketingApiToken::SCOPE_BOVEDA_LECTURA, 'propuestas' => MarketingApiToken::SCOPE_BOVEDA_PROPUESTAS];
+        if (!array_key_exists($scope, $usos)) {
+            $this->error("Scope no válido: '{$scope}'. Usa: " . implode(' | ', array_keys($usos)));
 
             return self::FAILURE;
         }
@@ -64,7 +66,7 @@ class BovedaToken extends Command
             }
         }
 
-        ['token' => $token, 'secreto' => $secreto] = BovedaApiToken::generar($nombre, $scope, $expira);
+        ['token' => $token, 'secreto' => $secreto] = MarketingApiToken::generar($nombre, $usos[$scope], $expira);
 
         $this->newLine();
         $this->warn('Guarda este token ahora (por ejemplo en la credencial de n8n). NO se vuelve a mostrar:');
@@ -85,9 +87,10 @@ class BovedaToken extends Command
 
     private function revocar(string $keyId): int
     {
-        $token = BovedaApiToken::query()->where('key_id', $keyId)->first();
-        if (!$token) {
-            $this->error("No existe un token con key_id '{$keyId}'.");
+        $token = MarketingApiToken::query()->where('key_id', $keyId)->first();
+        // Solo tokens de la Bóveda: los de marketing/atribución se revocan desde el panel.
+        if (!$token || !$token->isBoveda()) {
+            $this->error("No existe un token de la Bóveda con key_id '{$keyId}'.");
 
             return self::FAILURE;
         }

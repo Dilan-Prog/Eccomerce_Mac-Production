@@ -422,3 +422,15 @@ Ya están declaradas en `routes/admin.php` (bloque "Bóveda"). Controladores en 
   - La lógica de enlaces y de orden se movió a `ResolvedorEnlaces` y `OrdenClientes`.
 - **Pruebas:** 754 de PHP, en las que solo fallan las 24 de Breeze que ya fallaban, y 273 de JS. Probado a mano en Chrome con la base local: editar, guardar la versión 2, restaurar, grafo, rechazar una propuesta y las pantallas de tokens y de importar y exportar.
 - **Exportación:** con los datos reales, exportar y volver a importar da los mismos números, sin errores ni conflictos.
+
+## 11. Tokens de n8n unificados (Integraciones → n8n)
+
+Pedido del usuario: unificar los módulos de n8n en **una tabla y una pantalla**, en un grupo propio del menú.
+
+- **Una sola tabla:** `marketing_api_tokens` (no se renombra para no tocar Marketing/Atribución). Usos (`scope`): `marketing`, `attribution`, `boveda_lectura`, `boveda_propuestas`. Un token de un uso nunca abre las rutas de otro. Columna nueva `expires_at` (nullable) para todos.
+- **Migración `2026_12_21_100007_unificar_tokens_n8n`:** agrega `expires_at`, copia los tokens de `boveda_api_tokens` (mismo `key_id` y `secret_hash`, así que un token ya pegado en n8n sigue sirviendo), reapunta `boveda_propuestas.token_id` (y su FK en MySQL) y borra `boveda_api_tokens`. Funciona en base nueva y en una staging que ya había corrido 100005/100006. `100006` ahora apunta su FK directo a `marketing_api_tokens`.
+- **Modelo:** `MarketingApiToken` (se borró `BovedaApiToken`): `generar()`, `findActiveByBearer($bearer, string|array $usos)` (ahora también rechaza vencidos), `isExpired()`, `isBoveda()`, `SCOPES_BOVEDA`. Prefijo `bv_` (minúsculas) para la Bóveda, `mk_` para lo demás.
+- **Middleware `boveda.token`:** acepta `boveda_lectura` o `boveda_propuestas`; `:propuestas` exige `boveda_propuestas` (403 si no). Otro uso, vencido o revocado → 401.
+- **Panel:** grupo nuevo **Integraciones → n8n** (ruta `admin.marketing-tokens.*`, permiso `marketing-integracion`, etiqueta "Marketing e Integraciones (Tokens API n8n)"). Tabla con filtro Bóveda y columna Vence; tarjetas de ayuda de Atribución y de la API de la Bóveda. Se quitaron "Integración (n8n)" de Marketing y "Tokens API (n8n)" de Bóveda; `/admin/boveda/tokens` redirige a `/admin/marketing-tokens?filter=boveda`.
+- **Comando `boveda:token`:** igual que antes (`--scope=lectura|propuestas`), crea en la tabla común.
+- **Aspel** sigue aparte (no es n8n).

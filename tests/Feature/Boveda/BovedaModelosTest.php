@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Boveda;
 
-use App\Models\BovedaApiToken;
+use App\Models\MarketingApiToken;
 use App\Models\BovedaEnlace;
 use App\Models\BovedaNota;
 use App\Models\BovedaPagina;
@@ -41,25 +41,27 @@ class BovedaModelosTest extends TestCase
 
     public function test_token_generar_validar_y_scope(): void
     {
-        ['token' => $token, 'secreto' => $secreto] = BovedaApiToken::generar('n8n', BovedaApiToken::SCOPE_LECTURA);
+        ['token' => $token, 'secreto' => $secreto] = MarketingApiToken::generar('n8n', MarketingApiToken::SCOPE_BOVEDA_LECTURA);
 
         $this->assertStringStartsWith('bv_', $secreto);
-        $this->assertNotNull(BovedaApiToken::findActiveByBearer($secreto));
-        $this->assertNull(BovedaApiToken::findActiveByBearer($token->key_id . '.otro'));
-        $this->assertTrue($token->permite(null));
-        $this->assertFalse($token->permite(BovedaApiToken::SCOPE_PROPUESTAS));
+        $this->assertNotNull(MarketingApiToken::findActiveByBearer($secreto, MarketingApiToken::SCOPES_BOVEDA));
+        $this->assertNull(MarketingApiToken::findActiveByBearer($token->key_id . '.otro', MarketingApiToken::SCOPES_BOVEDA));
+        $this->assertTrue($token->isBoveda());
+        $this->assertNull(MarketingApiToken::findActiveByBearer($secreto, MarketingApiToken::SCOPE_MARKETING));
 
-        $token->update(['expires_at' => now()->subMinute()]);
-        $this->assertNull(BovedaApiToken::findActiveByBearer($secreto));
+
+        $token->expires_at = now()->subMinute();
+        $token->save();
+        $this->assertNull(MarketingApiToken::findActiveByBearer($secreto, MarketingApiToken::SCOPES_BOVEDA));
     }
 
     public function test_propuesta_con_token(): void
     {
-        ['token' => $token] = BovedaApiToken::generar('n8n', BovedaApiToken::SCOPE_PROPUESTAS);
+        ['token' => $token] = MarketingApiToken::generar('n8n', MarketingApiToken::SCOPE_BOVEDA_PROPUESTAS);
         $propuesta = BovedaPropuesta::factory()->create(['token_id' => $token->id]);
 
         $this->assertSame(BovedaPropuesta::ESTADO_PENDIENTE, $propuesta->fresh()->estado);
         $this->assertSame($token->id, $propuesta->token->id);
-        $this->assertTrue($token->permite(BovedaApiToken::SCOPE_LECTURA));
+        $this->assertTrue($token->isBoveda());
     }
 }

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\BovedaApiToken;
+use App\Models\MarketingApiToken;
 use App\Models\BovedaNota;
 use App\Models\BovedaPagina;
 use App\Models\BovedaPropuesta;
@@ -396,7 +396,7 @@ class BovedaApiController extends Controller
             return $this->error((string) $validator->errors()->first(), 422, $validator->errors()->toArray());
         }
 
-        /** @var BovedaApiToken|null $token */
+        /** @var MarketingApiToken|null $token */
         $token = $request->attributes->get('boveda_token');
 
         $propuesta = BovedaPropuesta::query()->create([

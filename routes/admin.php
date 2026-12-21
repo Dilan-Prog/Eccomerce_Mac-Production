@@ -46,7 +46,6 @@ use App\Http\Controllers\Backend\BovedaGrafoController;
 use App\Http\Controllers\Backend\BovedaNotaController;
 use App\Http\Controllers\Backend\BovedaPropuestaController;
 use App\Http\Controllers\Backend\BovedaSincronizacionController;
-use App\Http\Controllers\Backend\BovedaTokenController;
 use App\Models\Subcategory;
 use Illuminate\Support\Facades\Route;
 
@@ -435,11 +434,8 @@ Route::prefix('boveda')->name('boveda.')->group(function () {
     Route::get('grafo', [BovedaGrafoController::class, 'index'])->name('grafo.index');
     Route::get('grafo/datos', [BovedaGrafoController::class, 'datos'])->name('grafo.datos');
 
-    Route::get('tokens', [BovedaTokenController::class, 'index'])->name('tokens.index');
-    Route::get('tokens/table-data', [BovedaTokenController::class, 'tableData'])->name('tokens.table-data');
-    Route::post('tokens', [BovedaTokenController::class, 'store'])->name('tokens.store');
-    Route::post('tokens/{id}/revocar', [BovedaTokenController::class, 'revocar'])->whereNumber('id')->name('tokens.revocar');
-    Route::delete('tokens/{id}', [BovedaTokenController::class, 'destroy'])->whereNumber('id')->name('tokens.destroy');
+    // Los tokens de n8n de la Bóveda viven ahora en Integraciones → n8n (tabla común con Marketing).
+    Route::redirect('tokens', '/admin/marketing-tokens?filter=boveda')->name('tokens.index');
 
     Route::get('sincronizar', [BovedaSincronizacionController::class, 'index'])->name('sincronizar.index');
     Route::post('importar', [BovedaSincronizacionController::class, 'importar'])->name('importar');

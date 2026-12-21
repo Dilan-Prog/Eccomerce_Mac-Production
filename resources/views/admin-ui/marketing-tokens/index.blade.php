@@ -1,14 +1,15 @@
 @extends('admin-ui.layouts.master')
 
-@section('title', 'Marketing')
+@section('title', 'Integraciones · n8n')
 
 @section('content')
     @include('admin-ui.layouts.page-header', [
-        'title' => 'Marketing — Tokens API',
+        'title' => 'Integraciones — n8n',
+        'subtitle' => 'Todos los tokens que usa n8n: Email Marketing, Atribución Google Ads y Bóveda. Cada token abre solo las rutas de su uso.',
         'breadcrumbs' => [
             ['label' => 'Escritorio', 'url' => route('admin.dashboard')],
-            ['label' => 'Marketing'],
-            ['label' => 'Integración'],
+            ['label' => 'Integraciones'],
+            ['label' => 'n8n'],
         ],
         'actions' => '<button type="button" class="au-btn au-btn-primary" data-au-open-modal="' . e(json_encode([
             'title' => 'Crear token',
@@ -21,8 +22,16 @@
     ])
 
     <div class="au-help-text" style="display:block;margin:-4px 0 16px;padding:10px 12px;background:var(--au-neutral-bg, #F5F7FA);border-radius:var(--au-radius-sm, 8px)">
-        Los tokens de abajo se crean con un <strong>uso</strong>: los de <em>Email Marketing</em> autentican las rutas <code>/api/marketing/*</code> y los de <em>Atribución Google Ads</em> autentican <code>GET /api/attribution/lookup</code>. n8n debe mandar el header <code>Authorization: Bearer {key_id}.{secret}</code> con un token en estado Activo del uso que corresponda; ninguno funciona en las rutas del otro uso. Sistema aislado de los tokens de Aspel — ninguno funciona en las rutas del otro.
+        Cada token se crea con un <strong>uso</strong> y solo abre las rutas de ese uso:
+        <em>Email Marketing</em> → <code>/api/marketing/*</code> ·
+        <em>Atribución Google Ads</em> → <code>GET /api/attribution/lookup</code> ·
+        <em>Bóveda (lectura)</em> → <code>GET /api/boveda/*</code> ·
+        <em>Bóveda (lectura y propuestas)</em> → lo mismo + <code>POST /api/boveda/propuestas</code>.
+        n8n manda el header <code>Authorization: Bearer {key_id}.{secret}</code> con un token Activo y sin vencer. El token completo se muestra una sola vez, al crearlo o regenerarlo.
+        Los tokens de Aspel son aparte (Panel Administrativo → Integración).
     </div>
+
+    <div id="marketing-tokens-table" style="margin-bottom:16px"></div>
 
     @isset($attribution)
         @php
@@ -79,7 +88,37 @@
         </section>
     @endisset
 
-    <div id="marketing-tokens-table"></div>
+    @isset($boveda)
+        <section class="au-card" style="margin:0 0 16px" aria-labelledby="boveda-api-title">
+            <div class="au-card-header">
+                <h2 class="au-card-title" id="boveda-api-title">API de la Bóveda (agente de WhatsApp)</h2>
+            </div>
+            <div class="au-card-body">
+                <p class="au-help-text" style="margin:0 0 12px">
+                    Crea un token con <strong>+ Crear Nuevo</strong> eligiendo el uso <em>Bóveda (lectura)</em>; <em>Bóveda (lectura y propuestas)</em> además deja que n8n envíe propuestas de notas, que alguien revisa en Bóveda → Propuestas de la IA antes de aplicarlas.
+                    En n8n crea una credencial <strong>Header Auth</strong> con nombre <code>Authorization</code> y valor <code>Bearer &lt;key_id&gt;.&lt;secret&gt;</code>, y úsala en los nodos <strong>HTTP Request</strong>:
+                </p>
+
+                @foreach($boveda as [$metodo, $url, $descripcion, $soloPropuestas])
+                    <div class="au-field" style="margin-bottom:10px">
+                        <label class="au-label">
+                            <span class="au-badge {{ $metodo === 'GET' ? 'au-badge-info' : 'au-badge-warning' }}">{{ $metodo }}</span>
+                            {{ $descripcion }}@if($soloPropuestas) · requiere <em>Bóveda (lectura y propuestas)</em>@endif
+                        </label>
+                        <div style="display:flex;gap:8px;align-items:center">
+                            <input type="text" class="au-input" readonly value="{{ $url }}" style="font-family:monospace;font-size:12px" onclick="this.select()">
+                            <button type="button" class="au-btn au-btn-sm" data-au-copy="{{ $url }}"><i class="fas fa-copy"></i> Copiar</button>
+                        </div>
+                    </div>
+                @endforeach
+
+                <p class="au-help-text" style="margin:0">
+                    Un token revocado, vencido o de otro uso responde <code>401</code>; uno de solo lectura que intenta proponer responde <code>403</code>.
+                    En <code>clientes/notas</code> activa <em>Always Output Data</em> en n8n (si no hay notas devuelve <code>[]</code>).
+                </p>
+            </div>
+        </section>
+    @endisset
 @endsection
 
 @push('scripts')

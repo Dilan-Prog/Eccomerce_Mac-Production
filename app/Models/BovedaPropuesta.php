@@ -36,7 +36,7 @@ class BovedaPropuesta extends Model
 
     public function token(): BelongsTo
     {
-        return $this->belongsTo(BovedaApiToken::class, 'token_id');
+        return $this->belongsTo(MarketingApiToken::class, 'token_id');
     }
 
     public function revisor(): BelongsTo

@@ -34,6 +34,12 @@ trait CreatesBovedaTables
             });
         }
 
+        // Tabla común de tokens de n8n (los de la Bóveda viven aquí desde 100007).
+        if (!Schema::hasTable('marketing_api_tokens')) {
+            (require database_path('migrations/2026_08_26_140000_create_marketing_api_tokens_table.php'))->up();
+            (require database_path('migrations/2026_10_22_100000_add_scope_to_marketing_api_tokens_table.php'))->up();
+        }
+
         foreach ([
             '2026_12_21_100001_create_boveda_notas_table.php',
             '2026_12_21_100002_create_boveda_paginas_table.php',
@@ -41,6 +47,7 @@ trait CreatesBovedaTables
             '2026_12_21_100004_create_boveda_versiones_table.php',
             '2026_12_21_100005_create_boveda_api_tokens_table.php',
             '2026_12_21_100006_create_boveda_propuestas_table.php',
+            '2026_12_21_100007_unificar_tokens_n8n.php',
         ] as $file) {
             (require database_path('migrations/' . $file))->up();
         }

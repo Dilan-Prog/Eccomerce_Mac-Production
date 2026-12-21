@@ -14,10 +14,13 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
- * CRUD de los tokens que autentican las rutas GET /api/marketing/* (ver
- * App\Http\Middleware\MarketingApiTokenMiddleware) y, con uso "attribution",
- * GET /api/attribution/lookup (ver AttributionApiTokenMiddleware). El uso
- * (`scope`) aísla ambos: un token de un uso no autentica las rutas del otro. Calco de
+ * Pantalla Integraciones → n8n: CRUD de TODOS los tokens que usa n8n, en una sola tabla. El uso
+ * (`scope`) decide qué rutas abre y un token de un uso no autentica las rutas de otro:
+ *  - marketing          → /api/marketing/* (MarketingApiTokenMiddleware)
+ *  - attribution        → GET /api/attribution/lookup (AttributionApiTokenMiddleware)
+ *  - boveda_lectura     → GET /api/boveda/* (BovedaApiTokenMiddleware)
+ *  - boveda_propuestas  → lo anterior + POST /api/boveda/propuestas
+ * Vencimiento opcional (expires_at). Calco de
  * AspelApiTokenController pero para un universo de tokens aislado
  * (marketing_api_tokens, prefijo "mk_") — n8n consume estas rutas para leer
  * clientes/plantillas de correo, nunca las de Aspel. Sin export/bulk
@@ -46,7 +49,16 @@ class MarketingApiTokenController extends Controller
             'db_tokens_active' => MarketingApiToken::activeAttributionCount(),
         ];
 
-        return view('admin-ui.marketing-tokens.index', compact('attribution'));
+        // Rutas de la Bóveda para pegarlas en n8n (solo URLs, nunca tokens).
+        $boveda = [
+            ['GET', url('/api/boveda/clientes/notas'), 'Notas del agente de clientes (?tipo=&aplica=)', false],
+            ['GET', url('/api/boveda/tecnica/buscar'), 'Buscar en la bóveda técnica (?q=&marca=&modelo=&tipo=&limite=)', false],
+            ['GET', url('/api/boveda/notas') . '/{id}', 'Una nota con sus enlaces', false],
+            ['GET', url('/api/boveda/notas') . '/{id}/paginas/{numero}', 'Una página de un manual', false],
+            ['POST', url('/api/boveda/propuestas'), 'Proponer una nota nueva o un cambio (queda pendiente de revisión)', true],
+        ];
+
+        return view('admin-ui.marketing-tokens.index', compact('attribution', 'boveda'));
     }
 
     /** JSON data source for the custom admin table. */
@@ -83,9 +95,16 @@ class MarketingApiTokenController extends Controller
             'name' => ['required', 'max:200'],
             // Sin `scope` (clientes viejos) = marketing, como antes.
             'scope' => ['nullable', Rule::in(array_keys(MarketingApiToken::useLabels()))],
+            'expires_at' => ['nullable', 'date_format:Y-m-d', 'after:today'],
+        ], [
+            'expires_at.after' => 'La fecha de vencimiento debe ser posterior a hoy.',
         ]);
 
         $scope = $request->input('scope') ?: MarketingApiToken::SCOPE_MARKETING;
+        $expiresAt = $this->expiresAt($request);
+        if ($expiresAt instanceof \Illuminate\Http\JsonResponse) {
+            return $expiresAt;
+        }
 
         // Antes de migrar no existe la columna: un token de atribución no se podría distinguir del de
         // marketing y autenticaría las rutas equivocadas, así que se rechaza (el de marketing sigue igual).
@@ -97,25 +116,34 @@ class MarketingApiTokenController extends Controller
             ], 422);
         }
 
-        $keyId = 'mk_' . Str::random(16);
-        $secret = Str::random(40);
-
-        $token = new MarketingApiToken();
-        $token->name = $request->name;
-        if ($hasScopeColumn) {
-            $token->scope = $scope;
-        }
-        $token->key_id = $keyId;
-        $token->secret_hash = Hash::make($secret);
-        $token->secret_last_four = substr($secret, -4);
-        $token->status = 1;
-        $token->save();
+        $secreto = MarketingApiToken::generar((string) $request->name, $scope, $expiresAt, $hasScopeColumn)['secreto'];
 
         return response()->json([
             'status' => 'success',
             'message' => 'Token creado con éxito.',
-            'reveal_secret' => "{$keyId}.{$secret}",
+            'reveal_secret' => $secreto,
         ]);
+    }
+
+    /**
+     * Vencimiento del formulario: fin del día elegido, o null si viene vacío. Si se pidió una fecha y la
+     * columna aún no existe (deploy antes de migrar) responde 422 en vez de ignorarla en silencio.
+     */
+    private function expiresAt(Request $request): \Carbon\Carbon|\Illuminate\Http\JsonResponse|null
+    {
+        $valor = trim((string) $request->input('expires_at'));
+        if ($valor === '') {
+            return null;
+        }
+
+        if (!Schema::hasColumn('marketing_api_tokens', 'expires_at')) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Falta correr la migración que agrega el vencimiento del token (php artisan migrate).',
+            ], 422);
+        }
+
+        return \Carbon\Carbon::createFromFormat('!Y-m-d', $valor)->endOfDay();
     }
 
     /**
@@ -129,10 +157,32 @@ class MarketingApiTokenController extends Controller
             'status' => ['required'],
             // Opcional: si no viene, el uso no cambia.
             'scope' => ['nullable', Rule::in(array_keys(MarketingApiToken::useLabels()))],
+            // Opcional: vacío = sin vencimiento. Solo se toca si el formulario manda el campo.
+            'expires_at' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
         $token = MarketingApiToken::findOrFail($id);
         $scope = $request->input('scope');
+
+        $nuevaFecha = trim((string) $request->input('expires_at'));
+        $fechaActual = $token->expires_at?->format('Y-m-d') ?? '';
+        // Si la fecha no cambió (aunque ya haya pasado) se deja como está: así se puede renombrar o
+        // revocar un token vencido. Una fecha NUEVA sí tiene que ser posterior a hoy.
+        if ($request->has('expires_at') && $nuevaFecha !== $fechaActual) {
+            if ($nuevaFecha !== '' && \Carbon\Carbon::createFromFormat('!Y-m-d', $nuevaFecha)->lte(today())) {
+                return response()->json([
+                    'message' => 'La fecha de vencimiento debe ser posterior a hoy.',
+                    'errors' => ['expires_at' => ['La fecha de vencimiento debe ser posterior a hoy.']],
+                ], 422);
+            }
+            $expiresAt = $this->expiresAt($request);
+            if ($expiresAt instanceof \Illuminate\Http\JsonResponse) {
+                return $expiresAt;
+            }
+            if ($expiresAt !== null || Schema::hasColumn('marketing_api_tokens', 'expires_at')) {
+                $token->expires_at = $expiresAt;
+            }
+        }
 
         if ($scope && $scope !== ($token->scope ?: MarketingApiToken::SCOPE_MARKETING)) {
             if (!Schema::hasColumn('marketing_api_tokens', 'scope')) {
