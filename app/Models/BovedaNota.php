@@ -54,6 +54,40 @@ class BovedaNota extends Model
         return hash('sha256', mb_strtolower($ruta));
     }
 
+    /**
+     * Lista normalizada de modelos para buscar con LIKE '%,x,%': ",udc100,udc1000,dc2800,".
+     * Separa por coma, /, ;, paréntesis y espacios; minúsculas; quita guiones y puntos; solo tokens con algún dígito.
+     */
+    public static function normalizarModelos(?string ...$valores): ?string
+    {
+        $tokens = [];
+        foreach ($valores as $valor) {
+            if ($valor === null || trim($valor) === '') {
+                continue;
+            }
+            foreach (preg_split('/[,\/;()\s]+/u', $valor) ?: [] as $parte) {
+                $t = self::normalizarModelo($parte);
+                if (mb_strlen($t) >= 2 && preg_match('/\d/', $t)) {
+                    $tokens[$t] = true;
+                }
+            }
+        }
+
+        if ($tokens === []) {
+            return null;
+        }
+
+        $lista = ',' . implode(',', array_keys($tokens)) . ',';
+
+        return mb_substr($lista, 0, 600);
+    }
+
+    /** Un solo modelo normalizado: minúsculas, sin guiones, puntos ni espacios. "S-92-93" => "s9293". */
+    public static function normalizarModelo(string $modelo): string
+    {
+        return mb_strtolower(preg_replace('/[\s\-\.]+/u', '', $modelo) ?? '');
+    }
+
     public function paginas(): HasMany
     {
         return $this->hasMany(BovedaPagina::class, 'nota_id')->orderBy('numero');
