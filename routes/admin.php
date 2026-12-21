@@ -42,6 +42,11 @@ use App\Http\Controllers\Backend\EmailMarketingController;
 use App\Http\Controllers\Backend\EmailSequenceController;
 use App\Http\Controllers\Backend\EmailTemplateController;
 use App\Http\Controllers\Backend\ProductVariantCombinationsController;
+use App\Http\Controllers\Backend\BovedaGrafoController;
+use App\Http\Controllers\Backend\BovedaNotaController;
+use App\Http\Controllers\Backend\BovedaPropuestaController;
+use App\Http\Controllers\Backend\BovedaSincronizacionController;
+use App\Http\Controllers\Backend\BovedaTokenController;
 use App\Models\Subcategory;
 use Illuminate\Support\Facades\Route;
 
@@ -399,6 +404,47 @@ Route::get('shipping-rule/create-fragment', [ShippingRuleController::class, 'cre
 Route::get('shipping-rule/{id}/edit-fragment', [ShippingRuleController::class, 'editFragment'])->name('shipping-rule.edit-fragment');
 Route::resource('shipping-rule', ShippingRuleController::class)->except(['create', 'edit']);
 
+
+/**
+ * Bóveda (documentación del agente de WhatsApp): notas, versiones, propuestas de la IA,
+ * grafo, tokens de la API /api/boveda/* e importar/exportar Obsidian.
+ * Ver docs/boveda/01-diseno.md §9. Permisos: módulo "boveda" (granular) en cada controlador.
+ */
+Route::prefix('boveda')->name('boveda.')->group(function () {
+    Route::get('/', [BovedaNotaController::class, 'index'])->name('index');
+    Route::get('notas/table-data', [BovedaNotaController::class, 'tableData'])->name('notas.table-data');
+    Route::get('notas/buscar', [BovedaNotaController::class, 'buscar'])->name('notas.buscar');
+    Route::post('notas/vista-previa', [BovedaNotaController::class, 'vistaPrevia'])->name('notas.vista-previa');
+    Route::get('notas/crear', [BovedaNotaController::class, 'create'])->name('notas.create');
+    Route::post('notas', [BovedaNotaController::class, 'store'])->name('notas.store');
+    Route::get('notas/{id}', [BovedaNotaController::class, 'show'])->whereNumber('id')->name('notas.show');
+    Route::put('notas/{id}', [BovedaNotaController::class, 'update'])->whereNumber('id')->name('notas.update');
+    Route::post('notas/{id}/archivar', [BovedaNotaController::class, 'archivar'])->whereNumber('id')->name('notas.archivar');
+    Route::post('notas/{id}/restaurar', [BovedaNotaController::class, 'restaurar'])->whereNumber('id')->name('notas.restaurar');
+    Route::get('notas/{id}/paginas', [BovedaNotaController::class, 'paginas'])->whereNumber('id')->name('notas.paginas');
+    Route::get('notas/{id}/versiones', [BovedaNotaController::class, 'versiones'])->whereNumber('id')->name('notas.versiones');
+    Route::get('notas/{id}/versiones/{version}', [BovedaNotaController::class, 'versionMostrar'])->whereNumber(['id', 'version'])->name('notas.versiones.show');
+    Route::post('notas/{id}/versiones/{version}/restaurar', [BovedaNotaController::class, 'versionRestaurar'])->whereNumber(['id', 'version'])->name('notas.versiones.restaurar');
+
+    Route::get('propuestas', [BovedaPropuestaController::class, 'index'])->name('propuestas.index');
+    Route::get('propuestas/table-data', [BovedaPropuestaController::class, 'tableData'])->name('propuestas.table-data');
+    Route::get('propuestas/{id}', [BovedaPropuestaController::class, 'show'])->whereNumber('id')->name('propuestas.show');
+    Route::post('propuestas/{id}/aprobar', [BovedaPropuestaController::class, 'aprobar'])->whereNumber('id')->name('propuestas.aprobar');
+    Route::post('propuestas/{id}/rechazar', [BovedaPropuestaController::class, 'rechazar'])->whereNumber('id')->name('propuestas.rechazar');
+
+    Route::get('grafo', [BovedaGrafoController::class, 'index'])->name('grafo.index');
+    Route::get('grafo/datos', [BovedaGrafoController::class, 'datos'])->name('grafo.datos');
+
+    Route::get('tokens', [BovedaTokenController::class, 'index'])->name('tokens.index');
+    Route::get('tokens/table-data', [BovedaTokenController::class, 'tableData'])->name('tokens.table-data');
+    Route::post('tokens', [BovedaTokenController::class, 'store'])->name('tokens.store');
+    Route::post('tokens/{id}/revocar', [BovedaTokenController::class, 'revocar'])->whereNumber('id')->name('tokens.revocar');
+    Route::delete('tokens/{id}', [BovedaTokenController::class, 'destroy'])->whereNumber('id')->name('tokens.destroy');
+
+    Route::get('sincronizar', [BovedaSincronizacionController::class, 'index'])->name('sincronizar.index');
+    Route::post('importar', [BovedaSincronizacionController::class, 'importar'])->name('importar');
+    Route::get('exportar', [BovedaSincronizacionController::class, 'exportar'])->name('exportar');
+});
 
 /**Bank Accounts (Cuentas Bancarias) */
 Route::get('bank-account/table-data', [BankAccountController::class, 'tableData'])->name('bank-account.table-data');

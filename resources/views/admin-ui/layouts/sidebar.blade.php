@@ -140,6 +140,22 @@
         </div>
         @endif
 
+        @if ($__auUser->canAccessModule('boveda'))
+        <div class="au-nav-item has-submenu {{ setActive(['admin.boveda.*']) ? 'is-active is-open' : '' }}" data-nav-key="boveda">
+            <a href="#" class="au-nav-link">
+                <i class="fas fa-book au-nav-icon"></i><span>Bóveda</span>
+                <i class="fas fa-chevron-right au-nav-caret"></i>
+            </a>
+            <div class="au-nav-submenu">
+                <a href="{{ route('admin.boveda.index') }}" class="au-nav-link">Notas</a>
+                <a href="{{ route('admin.boveda.propuestas.index') }}" class="au-nav-link">Propuestas de la IA</a>
+                <a href="{{ route('admin.boveda.grafo.index') }}" class="au-nav-link">Grafo</a>
+                <a href="{{ route('admin.boveda.sincronizar.index') }}" class="au-nav-link">Importar / Exportar</a>
+                <a href="{{ route('admin.boveda.tokens.index') }}" class="au-nav-link">Tokens API (n8n)</a>
+            </div>
+        </div>
+        @endif
+
         @php
             $ecommerceActive = setActive(['admin.flash-sale.*', 'admin.coupons.*', 'admin.shipping-rule.*', 'admin.payment-settings.*']);
         @endphp

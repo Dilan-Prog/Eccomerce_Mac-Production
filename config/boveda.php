@@ -22,6 +22,16 @@ return [
         '80 Texto de manuales/Bray - MAC DEL NORTE PMS-210219-MTY',
     ],
 
+    // Carpetas en el servidor desde donde el panel puede reimportar (Importar / Exportar).
+    // Si están vacías, el panel solo muestra el comando artisan.
+    'rutas' => [
+        'clientes' => env('BOVEDA_RUTA_CLIENTES'),
+        'tecnica' => env('BOVEDA_RUTA_TECNICA'),
+    ],
+
+    // Exportación a Obsidian: carpeta temporal para armar el .zip.
+    'exportar_dir' => storage_path('app/boveda/exportar'),
+
     'api' => [
         'limite_busqueda' => 8,
         'limite_busqueda_max' => 25,

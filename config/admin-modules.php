@@ -19,6 +19,7 @@ return [
     'aspel' => 'Aspel Productos',
     'aspel-integracion' => 'Panel Administrativo',
     'marketing-integracion' => 'Marketing (Tokens API n8n)',
+    'boveda' => 'Bóveda (documentación del agente)',
     'ecommerce' => 'Ecommerce (Venta Flash, Cupones, Envío, Pagos)',
     'ads' => 'Publicidad',
     'clientes' => 'Clientes',

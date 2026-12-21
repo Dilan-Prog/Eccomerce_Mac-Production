@@ -369,3 +369,44 @@ Panel, grafo, exportador `.md`, enlace automático a `products`, búsqueda semá
   - Importar las dos bóvedas.
   - Probar la búsqueda FULLTEXT.
   - Crear el token de n8n con `php artisan boveda:token "n8n" --scope=propuestas`.
+
+## 9. Fase 2 · Panel, grafo y exportador (contrato)
+
+> El Prompt 2 llegó cortado después de la sección 2. Esta fase se diseñó con lo que sí estaba (panel de notas, versiones y propuestas; grafo; borradores de IA; exportador `.md`) y con la receta del diagnóstico §3.3 y §5.
+
+### 9.1 Permisos
+- Módulo `boveda` en `config/admin-modules.php`, con permisos granulares (`RoleModulePermission::GRANULAR_MODULE_KEYS`).
+- `view`: listar, ver notas y grafo. `create`: crear notas y tokens. `edit`: editar, archivar, restaurar, aprobar o rechazar propuestas e importar. `delete`: borrar tokens. `export`: exportar a Obsidian.
+- Cada controlador declara sus permisos en `__construct()` con `can-access-module:boveda,{acción}` (igual que `MarketingApiTokenController`).
+
+### 9.2 Rutas (`routes/admin.php`, prefijo `/admin/boveda`, nombres `admin.boveda.*`)
+Ya están declaradas en `routes/admin.php` (bloque "Bóveda"). Controladores en `app/Http/Controllers/Backend/`:
+- `BovedaNotaController`: `index` (tabla), `tableData`, `buscar` (autocompletar `[[…]]`), `vistaPrevia` (POST markdown → HTML seguro), `create`, `store`, `show` (editor), `update`, `archivar`, `restaurar`, `paginas`, `versiones`, `versionMostrar`, `versionRestaurar`.
+- `BovedaPropuestaController`: `index`, `tableData`, `show` (diff), `aprobar`, `rechazar`.
+- `BovedaGrafoController`: `index`, `datos`.
+- `BovedaTokenController`: `index`, `tableData`, `store` (devuelve el secreto **una vez**), `revocar`, `destroy`.
+- `BovedaSincronizacionController`: `index`, `importar` (desde `config('boveda.rutas.*')`, con opción de dry-run), `exportar` (descarga `.zip`).
+
+### 9.3 Servicios
+- `RenderizadorNota` + `FrontmatterWriter` (ya hechos): arman el `.md` completo. Ida y vuelta verificada con las 1,040 notas reales: parsear → renderizar → parsear da lo mismo.
+- `EditorNotas` (nuevo): `guardar(BovedaNota $nota, array $datos, User $user, string $origen)` y `crear(...)`.
+  - En una transacción: actualiza los campos, recalcula los derivados con `NotaParser::parse(ruta, md)` (tipo, aplica, modelos, enlaces), `version + 1`, guarda `BovedaVersion` (origen `panel` o `propuesta`, con `user_id`) y pone `hash_contenido = RenderizadorNota::hash(md)`.
+  - Reemplaza los enlaces y los resuelve.
+  - En clientes, recalcula `orden`.
+  - Si el `version_base` que manda el editor no coincide con la versión actual → 409 ("alguien más la cambió").
+  - Las notas `texto-manual` no se editan desde el panel: solo se leen.
+- `AprobadorPropuestas`: `aprobar(propuesta, user, ?contenidoEditado)` aplica la propuesta con `EditorNotas` (crea la nota si `nota_id` es null, en `ruta_sugerida` o `"00 Entrada/{titulo}"`) y marca `aprobada`, `revisado_por` y `revisado_at`. `rechazar(propuesta, user, comentario)`. Si la nota cambió desde `version_base`, se avisa en la pantalla, pero se puede aprobar.
+- `GrafoBoveda`: `datos(array $filtros)` → `{nodos:[{id,titulo,tipo,carpeta,boveda,grado,sensible}], aristas:[{origen,destino,tipo}]}`. Filtros: `boveda`, `carpeta`, `tipo`, `centro` (nota_id) + `profundidad` (1–2), `incluir_manuales` (default false) y `max_nodos` (default 400). Solo notas activas y enlaces resueltos.
+- `ExportadorObsidian`: `exportar(string $boveda, string $destino)` escribe `{ruta}.md` por cada nota activa (incluidas las sensibles, que son internas) y devuelve contadores.
+  - `zip(string $boveda)` arma un `.zip` con `ZipArchive` si existe; si no, con un escritor propio (deflate con `gzdeflate`), porque el PHP local no trae la extensión zip.
+  - Comando `boveda:exportar {boveda} {destino}`.
+- **Conflicto al reimportar:** si una nota tiene el hash distinto y su última versión vino del panel o de una propuesta, el importador **no la sobrescribe**. La cuenta como `conflictos` (contador nuevo), salvo con `--sobrescribir-panel`. Así la web queda como fuente principal.
+
+### 9.4 Vistas y JS (sin build, sin jQuery)
+- Vistas en `resources/views/admin-ui/boveda/`: `notas/index`, `notas/editor`, `propuestas/index`, `propuestas/show`, `grafo/index`, `tokens/index`, `sincronizar/index`. Todas `@extends('admin-ui.layouts.master')`.
+- JS en `public/admin-ui/js/boveda/`: `notas.js`, `editor.js`, `propuestas.js`, `grafo.js`, `tokens.js` y `sincronizar.js`. CSS en `public/admin-ui/css/components/boveda.css`. Todo cargado con `?v={{ filemtime(...) }}`.
+- Librerías por CDN con versión fija (precedente Quill):
+  - `cytoscape@3.30.2` (grafo);
+  - `marked@12.0.2` + `dompurify@3.1.6` (vista previa en el navegador; la vista previa del servidor usa `Str::markdown` con `html_input=escape`);
+  - `diff@5.2.0` (jsdiff, diferencias por línea).
+- Editor: `<textarea>` monoespaciado con vista previa lado a lado, autocompletado de `[[` contra `notas.buscar` y campos del frontmatter como formulario (tipo, aplica, pasar_a_humano) más el YAML completo editable.
