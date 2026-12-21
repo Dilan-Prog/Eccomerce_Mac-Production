@@ -15,6 +15,7 @@ class BovedaImportar extends Command
      * php artisan boveda:importar tecnica /ruta --forzar          (reescribe páginas y enlaces sin subir versión)
      * php artisan boveda:importar tecnica /ruta --forzar-archivado (ignora la salvaguarda del 20 %)
      * php artisan boveda:importar tecnica /ruta --sin-archivar
+     * php artisan boveda:importar clientes /ruta --sobrescribir-panel (pisa también lo editado en la web)
      *
      * Ver docs/boveda/01-diseno.md §4.5.
      */
@@ -25,7 +26,8 @@ class BovedaImportar extends Command
         {--limit= : Procesa solo los primeros N archivos (no archiva faltantes)}
         {--forzar : Reescribe páginas y enlaces aunque el hash no cambie (sin subir versión)}
         {--forzar-archivado : Archiva faltantes aunque pase la salvaguarda del 20 %}
-        {--sin-archivar : No archiva las notas que ya no existen}';
+        {--sin-archivar : No archiva las notas que ya no existen}
+        {--sobrescribir-panel : Sobrescribe (y archiva) también las notas cuya última versión vino del panel o de una propuesta}';
 
     protected $description = 'Importa una bóveda de Obsidian (.md) a las tablas boveda_* (notas, páginas, enlaces y versiones)';
 
@@ -54,6 +56,8 @@ class BovedaImportar extends Command
             'forzar' => (bool) $this->option('forzar'),
             'archivar_faltantes' => !$this->option('sin-archivar'),
             'forzar_archivado' => (bool) $this->option('forzar-archivado'),
+            'sobrescribir_panel' => (bool) $this->option('sobrescribir-panel'),
+            'conflictos_en_dry_run' => true,
         ]);
 
         if ($resultado->fallo !== null) {
@@ -72,6 +76,14 @@ class BovedaImportar extends Command
             $resultado->segundos,
             memory_get_peak_usage(true) / 1048576
         ));
+
+        if ($resultado->listaConflictos !== []) {
+            $total = count($resultado->listaConflictos);
+            $this->warn("Conflictos (se conservó la versión de la web; usa --sobrescribir-panel para pisarla)" . ($total > 20 ? ", primeros 20 de {$total}" : '') . ':');
+            foreach (array_slice($resultado->listaConflictos, 0, 20) as $conflicto) {
+                $this->line('  - ' . $conflicto);
+            }
+        }
 
         foreach ($resultado->avisos as $aviso) {
             $this->warn($aviso);

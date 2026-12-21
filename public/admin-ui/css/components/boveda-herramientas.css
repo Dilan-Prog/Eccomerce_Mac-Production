@@ -1,0 +1,201 @@
+/* Bóveda → Tokens API y Sincronizar (importar/exportar). Ver docs/boveda/01-diseno.md §9. */
+
+.admin-ui-v2 .bv-herr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+  align-items: start;
+}
+
+.admin-ui-v2 .bv-herr-grid .au-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-ui-v2 .bv-herr-acciones {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+/* ---- Tokens: ayuda de n8n ---- */
+.admin-ui-v2 .bv-herr-ayuda ol {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+
+.admin-ui-v2 .bv-herr-ayuda code,
+.admin-ui-v2 .bv-herr-aviso code,
+.admin-ui-v2 .bv-herr-comando code {
+  font-family: var(--au-font-mono);
+  font-size: 12px;
+  background: var(--au-surface-subdued);
+  border: 1px solid var(--au-border);
+  border-radius: var(--au-radius-sm);
+  padding: 1px 5px;
+  word-break: break-all;
+}
+
+.admin-ui-v2 .bv-herr-endpoints {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12px;
+}
+
+.admin-ui-v2 .bv-herr-endpoints td {
+  padding: 7px 6px;
+  border-top: 1px solid var(--au-border-row);
+  vertical-align: top;
+}
+
+.admin-ui-v2 .bv-herr-endpoints td:first-child {
+  width: 56px;
+}
+
+.admin-ui-v2 .bv-herr-endpoints td:last-child {
+  width: 40px;
+  text-align: right;
+}
+
+.admin-ui-v2 .bv-herr-url {
+  display: inline-block;
+  margin-bottom: 2px;
+}
+
+/* ---- Sincronizar: cifras por bóveda ---- */
+.admin-ui-v2 .bv-herr-cifras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.admin-ui-v2 .bv-herr-cifras > div {
+  background: var(--au-surface-subdued);
+  border: 1px solid var(--au-border);
+  border-radius: var(--au-radius-md);
+  padding: 10px 12px;
+}
+
+.admin-ui-v2 .bv-herr-cifras dt {
+  font-size: 12px;
+  color: var(--au-text-subdued);
+  margin-bottom: 2px;
+}
+
+.admin-ui-v2 .bv-herr-cifras dd {
+  margin: 0;
+  font-family: var(--au-font-heading);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+
+.admin-ui-v2 .bv-herr-ultima {
+  margin: 0 0 6px;
+}
+
+.admin-ui-v2 .bv-herr-aviso {
+  background: var(--au-warning-bg);
+  border: 1px solid var(--au-warning-border);
+  color: var(--au-warning);
+  border-radius: var(--au-radius-md);
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.admin-ui-v2 .bv-herr-comando {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+/* ---- Sincronizar: formulario de importación ---- */
+.admin-ui-v2 .bv-herr-fila {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) 1fr 1fr;
+  gap: 16px;
+  align-items: end;
+}
+
+.admin-ui-v2 .bv-herr-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+  padding-bottom: 6px;
+}
+
+.admin-ui-v2 .bv-herr-check input {
+  margin-top: 3px;
+  flex: none;
+}
+
+.admin-ui-v2 .bv-herr-resultado {
+  margin-top: 16px;
+}
+
+.admin-ui-v2 .bv-herr-banda {
+  border-radius: var(--au-radius-md);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-weight: 600;
+  border: 1px solid var(--au-border);
+}
+
+.admin-ui-v2 .bv-herr-banda.is-success { background: var(--au-success-bg); border-color: var(--au-success-border); color: var(--au-success); }
+.admin-ui-v2 .bv-herr-banda.is-warning { background: var(--au-warning-bg); border-color: var(--au-warning-border); color: var(--au-warning); }
+.admin-ui-v2 .bv-herr-banda.is-critical { background: var(--au-critical-bg); border-color: var(--au-critical-border); color: var(--au-critical); }
+
+.admin-ui-v2 .bv-herr-contadores {
+  border-collapse: collapse;
+  min-width: 320px;
+  margin-bottom: 12px;
+}
+
+.admin-ui-v2 .bv-herr-contadores td {
+  padding: 4px 12px 4px 0;
+  border-bottom: 1px solid var(--au-border-row);
+  font-size: 13px;
+}
+
+.admin-ui-v2 .bv-herr-contadores td:last-child {
+  text-align: right;
+  font-family: var(--au-font-mono);
+}
+
+.admin-ui-v2 .bv-herr-contadores tr.is-alerta td {
+  color: var(--au-critical);
+  font-weight: 600;
+}
+
+.admin-ui-v2 .bv-herr-lista {
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.admin-ui-v2 .bv-herr-lista ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.admin-ui-v2 .bv-herr-lista.is-warning strong { color: var(--au-warning); }
+.admin-ui-v2 .bv-herr-lista.is-critical strong { color: var(--au-critical); }
+
+@media (max-width: 900px) {
+  .admin-ui-v2 .bv-herr-grid { grid-template-columns: 1fr; }
+  .admin-ui-v2 .bv-herr-fila { grid-template-columns: 1fr; }
+  .admin-ui-v2 .bv-herr-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

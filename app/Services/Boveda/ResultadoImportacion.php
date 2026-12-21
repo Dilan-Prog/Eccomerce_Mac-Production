@@ -34,6 +34,14 @@ class ResultadoImportacion
     /** Enlaces nota|frontmatter sin destino activo (en dry-run: estimado contra los archivos encontrados). */
     public int $enlacesRotos = 0;
 
+    /** Notas que cambiaron en Obsidian pero cuya versión actual vino de la web (no se tocaron, §9.3). */
+    public int $conflictos = 0;
+    /** Hash distinto pero mismo contenido (ej. .md exportado desde la web); se cuentan también en sin_cambios. */
+    public int $equivalentes = 0;
+
+    /** @var string[] "ruta: motivo" de cada conflicto */
+    public array $listaConflictos = [];
+
     /** true si la salvaguarda del 20 % impidió archivar. */
     public bool $archivadoBloqueado = false;
 
@@ -51,6 +59,12 @@ class ResultadoImportacion
     public function agregarError(string $ruta, string $mensaje): void
     {
         $this->errores[] = $ruta === '' ? $mensaje : "{$ruta}: {$mensaje}";
+    }
+
+    public function agregarConflicto(string $ruta, string $motivo): void
+    {
+        $this->conflictos++;
+        $this->listaConflictos[] = "{$ruta}: {$motivo}";
     }
 
     public function tieneErrores(): bool
@@ -82,6 +96,8 @@ class ResultadoImportacion
             'paginas' => $this->paginas,
             'enlaces' => $this->enlaces,
             'enlaces_rotos' => $this->enlacesRotos,
+            'conflictos' => $this->conflictos,
+            'equivalentes' => $this->equivalentes,
             'errores' => count($this->errores),
         ];
     }
@@ -94,6 +110,7 @@ class ResultadoImportacion
             'dry_run' => $this->dryRun,
             'archivado_bloqueado' => $this->archivadoBloqueado,
             'lista_errores' => $this->errores,
+            'lista_conflictos' => $this->listaConflictos,
             'avisos' => $this->avisos,
             'fallo' => $this->fallo,
             'segundos' => $this->segundos,
