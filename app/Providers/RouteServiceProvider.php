@@ -79,6 +79,18 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(max(1, (int) config('webleads.throttle_per_minute', 5)))->by('web-leads:' . $request->ip());
         });
 
+        // /api/boveda/* (n8n): config('boveda.api.por_minuto') por minuto y por IP. Va ANTES del token
+        // (no puede ser por token) y responde 429 en JSON. Ver docs/boveda/01-diseno.md §5.
+        RateLimiter::for('boveda-api', function (Request $request) {
+            return Limit::perMinute(max(1, (int) config('boveda.api.por_minuto', 300)))
+                ->by('boveda-api:' . $request->ip())
+                ->response(fn (Request $request, array $headers) => response()->json(
+                    ['status' => 'error', 'message' => 'Demasiadas solicitudes.'],
+                    429,
+                    $headers
+                ));
+        });
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')

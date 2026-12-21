@@ -6,6 +6,7 @@ use App\Http\Controllers\AspelSync\AspelSyncController;
 use App\Http\Controllers\AspelSync\CotizacionMonedaSyncController;
 use App\Http\Controllers\AspelSync\PrecioXProductoController;
 use App\Http\Controllers\Api\AttributionLookupController;
+use App\Http\Controllers\Api\BovedaApiController;
 use App\Http\Controllers\Api\MarketingCampaignController;
 use App\Http\Controllers\Api\MarketingDataController;
 use App\Http\Controllers\Api\MarketingSequenceController;
@@ -104,3 +105,25 @@ Route::middleware(['throttle:marketing-api', 'marketing.token'])->group(function
 Route::middleware(['throttle:attribution-api', 'attribution.token'])->group(function () {
     Route::get('/attribution/lookup', [AttributionLookupController::class, 'lookup'])->name('attribution.lookup');
 });
+
+// Bóveda (documentación de Obsidian) para los flujos de n8n. Ver docs/boveda/01-diseno.md §5.
+// throttle:boveda-api (config('boveda.api.por_minuto'), por IP) va ANTES del token para frenar a quien
+// pruebe tokens a ciegas; boveda.json fuerza Accept: application/json (422/404 siempre en JSON);
+// boveda.token: Bearer {key_id}.{secret} de boveda_api_tokens (php artisan boveda:token). El POST de
+// propuestas exige el scope `propuestas` (se quita el boveda.token del grupo para no validar dos veces).
+// La API nunca devuelve notas con indexar = false ni archivadas.
+Route::middleware(['throttle:boveda-api', 'boveda.json', 'boveda.token'])
+    ->prefix('boveda')
+    ->name('boveda.api.')
+    ->group(function () {
+        Route::get('/clientes/notas', [BovedaApiController::class, 'clientesNotas'])->name('clientes.notas');
+        Route::get('/tecnica/buscar', [BovedaApiController::class, 'tecnicaBuscar'])->name('tecnica.buscar');
+        Route::get('/notas/{id}', [BovedaApiController::class, 'notaMostrar'])
+            ->whereNumber('id')->name('notas.mostrar');
+        Route::get('/notas/{id}/paginas/{numero}', [BovedaApiController::class, 'paginaMostrar'])
+            ->whereNumber(['id', 'numero'])->name('notas.paginas.mostrar');
+        Route::post('/propuestas', [BovedaApiController::class, 'propuestasGuardar'])
+            ->withoutMiddleware('boveda.token')
+            ->middleware('boveda.token:propuestas')
+            ->name('propuestas.guardar');
+    });

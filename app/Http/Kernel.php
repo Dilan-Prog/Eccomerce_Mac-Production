@@ -69,6 +69,8 @@ class Kernel extends HttpKernel
         'marketing.token' => \App\Http\Middleware\MarketingApiTokenMiddleware::class,
         'tracking.origin' => \App\Http\Middleware\VerifyTrackingOrigin::class,
         'attribution.token' => \App\Http\Middleware\AttributionApiTokenMiddleware::class,
+        'boveda.token' => \App\Http\Middleware\BovedaApiTokenMiddleware::class,
+        'boveda.json' => \App\Http\Middleware\ForzarJsonBoveda::class,
         'auth.basic' => \Illuminate\Auth\Middleware\AuthenticateWithBasicAuth::class,
         'auth.session' => \Illuminate\Session\Middleware\AuthenticateSession::class,
         'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,

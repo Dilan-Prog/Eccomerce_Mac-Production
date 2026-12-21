@@ -40,4 +40,16 @@ class Handler extends ExceptionHandler
             return redirect()->route('index');
         });
     }
+
+    /**
+     * /api/boveda/* (n8n) siempre responde errores en JSON (404, 422, 429, 500), aunque no mande
+     * `Accept: application/json`: SubstituteBindings y throttle corren antes que boveda.json.
+     * Para el resto de rutas se conserva el comportamiento por defecto de Laravel (expectsJson()).
+     * Laravel 10 no tiene shouldRenderJsonWhen() (llegó en Laravel 11): se sobrescribe este método,
+     * que es el que usan render(), unauthenticated() y las validaciones.
+     */
+    protected function shouldReturnJson($request, Throwable $e)
+    {
+        return $request->is('api/boveda/*') || parent::shouldReturnJson($request, $e);
+    }
 }

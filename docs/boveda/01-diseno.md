@@ -313,7 +313,7 @@ Grupo en `routes/api.php`:
 Route::middleware(['throttle:boveda-api', 'boveda.json', 'boveda.token'])
     ->prefix('boveda')->name('boveda.api.')->group(...)
 ```
-- `boveda.json` (`ForzarJsonBoveda`): pone `Accept: application/json`. Como `throttle` y `SubstituteBindings` corren antes, además en `app/Exceptions/Handler.php::register()` se agrega `$this->shouldRenderJsonWhen(fn ($r) => $r->is('api/boveda/*') || $r->expectsJson())`, para que 429/404/422/500 de `/api/boveda/*` siempre salgan en JSON. Las rutas con parámetros llevan `whereNumber()`.
+- `boveda.json` (`ForzarJsonBoveda`): pone `Accept: application/json`. Como `throttle` y `SubstituteBindings` corren antes, además `app/Exceptions/Handler.php` sobrescribe `shouldReturnJson()` con `$request->is('api/boveda/*') || parent::shouldReturnJson(...)` (Laravel 10 no tiene `shouldRenderJsonWhen()`), para que 429/404/422/500 de `/api/boveda/*` siempre salgan en JSON. Las rutas con parámetros llevan `whereNumber()`.
 - `boveda.token` (`BovedaApiTokenMiddleware`): `Authorization: Bearer {key_id}.{secret}`. El parámetro opcional `:propuestas` exige ese scope. Error `401 {"status":"error","message":"Token inválido o revocado."}`; scope insuficiente → `403 {"status":"error","message":"El token no tiene permiso para esta acción."}`. Guarda el token en `$request->attributes->set('boveda_token', $token)`.
 - Limitador `boveda-api`: 300/min por IP (`by('boveda-api:'.$request->ip())`), en `RouteServiceProvider::boot()`. No puede ser por token porque el throttle corre antes que `boveda.token`.
 - Controlador: `App\Http\Controllers\Api\BovedaApiController` (la carpeta `Api` ya existe).
@@ -330,6 +330,13 @@ La API **nunca** devuelve notas con `indexar = false` ni `estado = archivada`.
 
 ### 5.1 Tokens sin panel (Fase 1)
 `php artisan boveda:token {nombre?} {--scope=lectura} {--expira=} {--revocar=}` crea el token y muestra `bv_xxx.secreto` **una sola vez**. `php artisan boveda:token --revocar={key_id}` lo desactiva. La pantalla del panel llega en la Fase 2.
+
+### 5.2 Notas de implementación (Fase 1)
+- `POST /propuestas` usa `->withoutMiddleware('boveda.token')->middleware('boveda.token:propuestas')` para no validar el token dos veces (dos bcrypt).
+- FULLTEXT (MySQL): los términos de 3 caracteres o más van como `+palabra` en modo BOOLEAN; con términos más cortos se suma un `LIKE` sobre título y modelos. **Este camino no tiene pruebas automáticas (SQLite usa LIKE): hay que probarlo en staging con MySQL.** Riesgo: un stopword de InnoDB dentro de `+…` puede dejar la búsqueda vacía.
+- Errores: 422 → `{"status":"error","message":<primer error>,"errors":{…}}`; 404 → `{"status":"error","message":"Nota no encontrada."}`. Un `limite` mayor al máximo se recorta a 25 en lugar de dar 422.
+- `ContenidoParaAgente` produce exactamente el mismo `contenido` que la Data Table actual en las 23 notas de la bóveda de Clientes.
+- `GET notas/{id}` devuelve el `contenido` crudo (markdown de Obsidian), no la versión para el agente.
 
 ## 6. Pruebas (PHPUnit, SQLite en memoria, sin RefreshDatabase)
 
