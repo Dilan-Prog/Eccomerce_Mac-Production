@@ -352,3 +352,20 @@ La API **nunca** devuelve notas con `indexar = false` ni `estado = archivada`.
 ## 7. Fuera de alcance de la Fase 1
 
 Panel, grafo, exportador `.md`, enlace automático a `products`, búsqueda semántica (Qdrant), ejecución en producción. **No se corre ninguna migración ni importación contra producción.**
+
+## 8. Resultado de la Fase 1 (2026-12-21)
+
+- **Cambio en el importador:** los pasos 5 y 6 de §4.3 van al revés. Primero se archivan los faltantes y luego se resuelven los enlaces, para que los enlaces a una nota recién archivada se recalculen en la misma corrida.
+- **Dry-run, bóveda técnica (copia local, parte 1 de la descarga):**
+  - 1,016 notas, 30,463 páginas y 6,976 enlaces.
+  - 20 sensibles y 7 vacías, que se importan con `indexar = false`.
+  - 662 enlaces rotos, en su mayoría manuales que faltan en esta copia.
+  - 0 errores.
+- **Dry-run, bóveda de clientes:** 24 notas, 38 enlaces, 0 rotos y 0 errores.
+- **Importación completa en una SQLite temporal (técnica):** 11 s y 94 MB la primera vez (≈90 MB de texto). Al reimportar, 1.2 s, con todo `sin_cambios`.
+- **Suite completa:** 653 pruebas. Las únicas fallas son las 24 de Breeze que ya existían; no hay fallas nuevas.
+- **Pendiente para staging con MySQL:**
+  - Correr las migraciones (FULLTEXT y FK a `users`).
+  - Importar las dos bóvedas.
+  - Probar la búsqueda FULLTEXT.
+  - Crear el token de n8n con `php artisan boveda:token "n8n" --scope=propuestas`.
