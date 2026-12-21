@@ -118,6 +118,8 @@ Route::middleware(['throttle:boveda-api', 'boveda.json', 'boveda.token'])
     ->group(function () {
         Route::get('/clientes/notas', [BovedaApiController::class, 'clientesNotas'])->name('clientes.notas');
         Route::get('/tecnica/buscar', [BovedaApiController::class, 'tecnicaBuscar'])->name('tecnica.buscar');
+        // Catálogo del sitio (productos activos y aprobados). Sin precios ni existencias.
+        Route::get('/catalogo/buscar', [BovedaApiController::class, 'catalogoBuscar'])->name('catalogo.buscar');
         Route::get('/notas/{id}', [BovedaApiController::class, 'notaMostrar'])
             ->whereNumber('id')->name('notas.mostrar');
         Route::get('/notas/{id}/paginas/{numero}', [BovedaApiController::class, 'paginaMostrar'])

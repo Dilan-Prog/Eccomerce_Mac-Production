@@ -279,6 +279,156 @@ class BovedaApiController extends Controller
         }
     }
 
+    // ------------------------------------------------------------------ catálogo
+
+    /**
+     * GET /api/boveda/catalogo/buscar?q=&limite=
+     *
+     * ¿Mac del Norte maneja este producto? Busca en los productos del sitio visibles en la tienda
+     * (status = 1 e is_approved = 1, el mismo filtro de FrontendProductController). Cada palabra de
+     * `q` debe aparecer en nombre, SKU, modelo o marca; la comparación ignora mayúsculas, espacios,
+     * guiones, puntos, guiones bajos y diagonales ("CSR-25AA" = "csr25aa" = "CSR 25AA").
+     * Orden: SKU/modelo exacto → SKU/modelo que contiene `q` → nombre que contiene `q` → resto.
+     *
+     * NUNCA devuelve precios ni existencias. `marcas` solo se llena cuando no hubo productos.
+     */
+    public function catalogoBuscar(Request $request): JsonResponse
+    {
+        $validacion = $this->validar($request->query(), [
+            'q' => ['required', 'string', 'min:2', 'max:120'],
+            'limite' => ['nullable', 'integer', 'min:1', 'max:25'],
+        ]);
+        if ($validacion) {
+            return $validacion;
+        }
+
+        $q = $this->limpiarEspacios((string) $request->query('q'));
+        $limite = (int) $request->query('limite', 10);
+
+        $tokens = [];
+        foreach (explode(' ', $q) as $palabra) {
+            $norm = $this->normalizarCatalogo($palabra);
+            if ($norm !== '' && !in_array($norm, $tokens, true)) {
+                $tokens[] = $norm;
+            }
+        }
+        $tokens = array_slice($tokens, 0, 8);
+        $completo = $this->normalizarCatalogo($q);
+
+        if ($tokens === []) {
+            return response()->json(['status' => 'success', 'data' => [], 'total' => 0, 'marcas' => []]);
+        }
+
+        $nombre = $this->sqlNormalizado('p.name');
+        $sku = $this->sqlNormalizado('p.sku');
+        $modelo = $this->sqlNormalizado('p.productModel');
+        $marca = $this->sqlNormalizado('b.name');
+
+        $consulta = DB::table('products as p')
+            ->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')
+            ->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
+            ->leftJoin('subcategories as s', 's.id', '=', 'p.sub_category_id')
+            ->where('p.status', 1)
+            ->where('p.is_approved', 1);
+
+        foreach ($tokens as $token) {
+            $like = '%' . $this->escaparLike($token) . '%';
+            $consulta->where(function (QueryBuilder $w) use ($like, $nombre, $sku, $modelo, $marca) {
+                foreach ([$nombre, $sku, $modelo, $marca] as $campo) {
+                    $w->orWhereRaw("$campo LIKE ? ESCAPE '!'", [$like]);
+                }
+            });
+        }
+
+        $total = (clone $consulta)->count();
+
+        $likeCompleto = '%' . $this->escaparLike($completo) . '%';
+        $productos = $consulta
+            ->orderByRaw(
+                "CASE WHEN $sku = ? OR $modelo = ? THEN 0"
+                . " WHEN $sku LIKE ? ESCAPE '!' OR $modelo LIKE ? ESCAPE '!' THEN 1"
+                . " WHEN $nombre LIKE ? ESCAPE '!' THEN 2 ELSE 3 END",
+                [$completo, $completo, $likeCompleto, $likeCompleto, $likeCompleto]
+            )
+            ->orderBy('p.name')
+            ->orderBy('p.id')
+            ->limit($limite)
+            // Lista cerrada de columnas: nada de precios (price, offert_price, aspel_*…) ni existencias (qty*).
+            ->get([
+                'p.id', 'p.name', 'p.slug', 'p.sku', 'p.productModel', 'p.short_description', 'p.url_PDF',
+                'b.name as marca', 'c.name as categoria', 's.name as subcategoria',
+            ]);
+
+        $data = $productos->map(fn ($p) => [
+            'id' => (int) $p->id,
+            'nombre' => (string) $p->name,
+            'sku' => $p->sku !== null && $p->sku !== '' ? (string) $p->sku : null,
+            'modelo' => $p->productModel !== null && $p->productModel !== '' ? (string) $p->productModel : null,
+            'marca' => $p->marca,
+            'categoria' => $p->categoria,
+            'subcategoria' => $p->subcategoria,
+            'descripcion_corta' => $this->textoPlano((string) $p->short_description, 300),
+            'url' => $p->slug ? route('product-detail', ['slug' => $p->slug]) : null,
+            'url_pdf' => trim((string) $p->url_PDF) !== '' ? trim((string) $p->url_PDF) : null,
+        ])->values()->all();
+
+        // Sin productos: ¿alguna palabra es una marca activa del sitio? (la marca existe aunque el modelo no esté).
+        $marcas = [];
+        if ($data === []) {
+            $marcas = DB::table('brands as b')
+                ->where('b.status', 1)
+                ->where(function (QueryBuilder $w) use ($tokens, $marca) {
+                    foreach ($tokens as $token) {
+                        if (mb_strlen($token) >= 2) {
+                            $w->orWhereRaw("$marca LIKE ? ESCAPE '!'", ['%' . $this->escaparLike($token) . '%']);
+                        }
+                    }
+                })
+                ->orderBy('b.name')
+                ->limit(10)
+                ->get(['b.id', 'b.name'])
+                ->map(fn ($b) => ['id' => (int) $b->id, 'nombre' => (string) $b->name])
+                ->values()
+                ->all();
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $data,
+            'total' => $total,
+            'marcas' => $marcas,
+        ]);
+    }
+
+    /** Caracteres que se ignoran al comparar en el catálogo (mismos que quita sqlNormalizado()). */
+    private const CATALOGO_SEPARADORES = [' ', '-', '_', '.', '/'];
+
+    /** Minúsculas y sin espacios, guiones, guiones bajos, puntos ni diagonales. */
+    private function normalizarCatalogo(string $valor): string
+    {
+        return str_replace(self::CATALOGO_SEPARADORES, '', mb_strtolower(trim($valor)));
+    }
+
+    /** Expresión SQL equivalente a normalizarCatalogo() para una columna (MySQL y SQLite). */
+    private function sqlNormalizado(string $columna): string
+    {
+        $sql = "LOWER(COALESCE($columna, ''))";
+        foreach (self::CATALOGO_SEPARADORES as $c) {
+            $sql = "REPLACE($sql, '$c', '')";
+        }
+
+        return $sql;
+    }
+
+    /** HTML → texto plano de una línea, recortado a $max caracteres. */
+    private function textoPlano(string $html, int $max): string
+    {
+        $texto = html_entity_decode(strip_tags(str_ireplace(['<br>', '<br/>', '<br />', '</p>', '</li>'], ' ', $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $texto = $this->limpiarEspacios(str_replace("\u{00A0}", ' ', $texto));
+
+        return mb_strlen($texto) > $max ? rtrim(mb_substr($texto, 0, $max - 1)) . '…' : $texto;
+    }
+
     // ------------------------------------------------------------------ notas y páginas
 
     /** GET /api/boveda/notas/{id} */
