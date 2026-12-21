@@ -410,3 +410,15 @@ Ya están declaradas en `routes/admin.php` (bloque "Bóveda"). Controladores en 
   - `marked@12.0.2` + `dompurify@3.1.6` (vista previa en el navegador; la vista previa del servidor usa `Str::markdown` con `html_input=escape`);
   - `diff@5.2.0` (jsdiff, diferencias por línea).
 - Editor: `<textarea>` monoespaciado con vista previa lado a lado, autocompletado de `[[` contra `notas.buscar` y campos del frontmatter como formulario (tipo, aplica, pasar_a_humano) más el YAML completo editable.
+
+## 10. Resultado de la Fase 2 (2026-12-21)
+
+- **Panel `/admin/boveda`:** notas (tabla con filtros), editor con vista previa, autocompletado de `[[…]]`, historial de versiones con diferencias y restaurar, enlaces entrantes y salientes, archivar y restaurar. También están las propuestas de la IA (diferencias, editar antes de aprobar, aprobar o rechazar), el grafo (Cytoscape), los tokens de la API y la pantalla de importar y exportar.
+- **Ajustes al contrato:**
+  - `EditorNotas` decide si hubo un cambio comparando el contenido ya leído, no el hash.
+  - El importador trata como `equivalente` un archivo con hash distinto pero el mismo contenido.
+  - **Archivar** desde el panel crea una versión de origen `panel`, así el reimport no reactiva la nota.
+  - Las notas editadas en la web no se archivan al reimportar.
+  - La lógica de enlaces y de orden se movió a `ResolvedorEnlaces` y `OrdenClientes`.
+- **Pruebas:** 754 de PHP, en las que solo fallan las 24 de Breeze que ya fallaban, y 273 de JS. Probado a mano en Chrome con la base local: editar, guardar la versión 2, restaurar, grafo, rechazar una propuesta y las pantallas de tokens y de importar y exportar.
+- **Exportación:** con los datos reales, exportar y volver a importar da los mismos números, sin errores ni conflictos.
