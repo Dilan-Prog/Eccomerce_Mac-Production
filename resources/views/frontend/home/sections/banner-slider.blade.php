@@ -1,3 +1,14 @@
+{{-- Temporada navideña: del 24 dic 2026 al 6 ene 2027 (hora de Monterrey) cambia la foto y el texto; después vuelve solo el banner normal. --}}
+@php
+    $heroNavidad = now('America/Monterrey')->between(
+        \Carbon\Carbon::parse('2026-12-24 00:00:00', 'America/Monterrey'),
+        \Carbon\Carbon::parse('2027-01-06 23:59:59', 'America/Monterrey')
+    );
+    $heroBanners = $heroNavidad
+        ? collect([asset('frontend/images/temporada/navidad-2026.webp')])
+        : $sliders->map(fn($s) => asset($s->banner))->values();
+@endphp
+
 <section class="hero-home">
 
     <div class="container hero-container">
@@ -12,6 +23,27 @@
         {{-- Todo el contenido encima del gradiente --}}
         <div class="hero-content-wrap">
 
+            @if($heroNavidad)
+            {{-- El h1 de siempre se conserva (oculto a la vista) para no afectar el SEO del inicio --}}
+            <h1 class="visually-hidden">Instrumentación, control y combustión industrial para procesos donde fallar no es opción</h1>
+
+            <div class="hero-badge-distribuidor">
+                <span aria-hidden="true">✦</span>
+                Felices fiestas
+            </div>
+
+            <p style="font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: clamp(22px, 2.8vw, 40px); line-height: 1.2; color: #F6C77D; margin: 0 0 12px;">
+                Feliz Navidad y próspero 2027
+            </p>
+
+            <p class="hero-titulo">
+                Gracias por <span class="highlight">su confianza</span> y apoyo este año
+            </p>
+
+            <p class="hero-subtitulo">
+                A nuestros clientes, proveedores y aliados: <strong style="color:#fff">gracias por acompañarnos un año más.</strong> Les deseamos unas fiestas llenas de paz y un nuevo año lleno de éxitos.
+            </p>
+            @else
             <div class="hero-badge-distribuidor">
                 <svg viewBox="0 0 20 20" fill="currentColor" width="15" height="15" aria-hidden="true">
                     <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
@@ -28,6 +60,7 @@
             <p class="hero-subtitulo">
                 Suministro especializado de instrumentación, control y combustión industrial Honeywell, Maxon y McDonnell & Miller, con inventario disponible y soporte técnico para seleccionar correctamente desde el primer contacto.
             </p>
+            @endif
 
             <div class="hero-cta-grupo">
                 <a href="{{ route('products.index') }}" class="btn btn-primary">
@@ -96,7 +129,7 @@
 @push('scripts')
 <script>
 (function () {
-    var banners = @json($sliders->map(fn($s) => asset($s->banner))->values());
+    var banners = @json($heroBanners);
     if (!banners.length) return;
 
     var bgA = document.getElementById('hero-bg-a');
