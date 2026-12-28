@@ -362,8 +362,8 @@ class PaymentController extends Controller
 
     public function paypalCancel()
     {
-        toastr('Algo Salio Mal en el Pago, Prueba con otro metodo o intentalo mas tarde', 'error', 'Error');
-        return redirect()->route('user.payment');
+        toastr('No se completó el pago. Tu carrito sigue guardado: intenta de nuevo o elige otro método.', 'error', 'Pago no completado');
+        return redirect()->route('user.checkout');
     }
 
     //Nuevos End points para Paypal (Agregacion de botones de pago)
@@ -650,7 +650,7 @@ class PaymentController extends Controller
                 'has_stripe_token' => $request->filled('stripe_token'),
             ]);
             toastr('No se pudo procesar el pago. Intenta de nuevo o usa otro método.', 'error', 'Error');
-            return redirect()->route('user.payment');
+            return redirect()->route('user.checkout');
         }
 
         // $total = getFinalPayableAmount();
@@ -671,7 +671,7 @@ class PaymentController extends Controller
             // Errores de tarjeta (rechazada, fondos insuficientes, etc.) son seguros de mostrar al cliente
             Log::warning('Stripe: tarjeta rechazada - ' . $e->getMessage(), ['payable_amount' => $payableAmount]);
             toastr('No se pudo procesar el pago: ' . $e->getMessage(), 'error', 'Error');
-            return redirect()->route('user.payment');
+            return redirect()->route('user.checkout');
         } catch (ApiErrorException $e) {
             // Errores de configuración/API (llaves, moneda, conexión) no deben exponerse al cliente
             Log::error('Error de Stripe al cobrar: ' . $e->getMessage(), [
@@ -679,7 +679,7 @@ class PaymentController extends Controller
                 'payable_amount' => $payableAmount,
             ]);
             toastr('No se pudo procesar el pago con tarjeta. Intenta de nuevo o usa otro método.', 'error', 'Error');
-            return redirect()->route('user.payment');
+            return redirect()->route('user.checkout');
         }
 
         if ($response->status === 'succeeded') {
@@ -701,7 +701,7 @@ class PaymentController extends Controller
             return redirect()->to($signedUrl);
         } else {
             toastr('Someting went wrong try agin later!', 'error', 'Error');
-            return redirect()->route('user.payment');
+            return redirect()->route('user.checkout');
         }
     }
 
