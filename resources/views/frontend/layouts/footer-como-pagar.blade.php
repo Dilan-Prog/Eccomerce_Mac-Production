@@ -11,6 +11,8 @@
     .fpagar-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 32px; align-items: start; }
     .fpagar-item strong { display: block; color: #fff; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
     .fpagar-item p { font-size: 13px; line-height: 1.55; color: rgba(255,255,255,.7); margin: 0; }
+    .fpagar-logos { display: flex; gap: 8px; margin-bottom: 12px; }
+    .fpagar-logos img { width: 56px; height: 34px; padding: 5px 7px; object-fit: contain; background: #fff; border-radius: 5px; }
     .fpagar-videos { display: flex; flex-direction: column; gap: 10px; }
     .fpagar-btn { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 8px 16px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); border-radius: 6px; color: #fff; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; transition: background .2s, border-color .2s; }
     .fpagar-btn:hover { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.4); }
@@ -33,14 +35,25 @@
     <h4 id="fpagar-titulo">Cómo pagar</h4>
     <div class="fpagar-grid">
         <div class="fpagar-item">
+            <div class="fpagar-logos">
+                <img src="{{ asset('frontend/images/iconos-empresas/Visa_logo_with_bgc.webp') }}" alt="Visa" loading="lazy">
+                <img src="{{ asset('frontend/images/iconos-empresas/mastercard-logo_with_bgc.webp') }}" alt="Mastercard" loading="lazy">
+                <img src="{{ asset('frontend/images/iconos-empresas/American-Express-Color_with_bgc.webp') }}" alt="American Express" loading="lazy">
+            </div>
             <strong>Tarjeta de crédito o débito</strong>
             <p>Visa, Mastercard y American Express. Pagas aquí mismo, sin cuenta de PayPal.</p>
         </div>
         <div class="fpagar-item">
+            <div class="fpagar-logos">
+                <img src="{{ asset('frontend/images/iconos-empresas/Paypal-logo_with_bgc.webp') }}" alt="PayPal" loading="lazy">
+            </div>
             <strong>PayPal</strong>
             <p>Inicia sesión en tu cuenta de PayPal y confirma el pago.</p>
         </div>
         <div class="fpagar-item">
+            <div class="fpagar-logos">
+                <img src="{{ asset('frontend/images/iconos-empresas/bank_BBVA-logo_with_bgc.webp') }}" alt="BBVA" loading="lazy">
+            </div>
             <strong>Transferencia SPEI</strong>
             <p>Al hacer tu pedido te damos la CLABE. Usa tu número de pedido como referencia.</p>
         </div>
