@@ -125,6 +125,8 @@
         </div>
         {{-- /footer-grid --}}
 
+        @include('frontend.layouts.footer-como-pagar')
+
         {{-- ── FOOTER BOTTOM ── --}}
         <div class="footer-bottom">
             <span>© 2025 Mac Del Norte · Todos los derechos reservados</span>
